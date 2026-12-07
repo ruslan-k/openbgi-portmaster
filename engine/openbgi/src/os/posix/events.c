@@ -206,9 +206,19 @@ static void MainButton(XButtonEvent* ev, int down)
 	{ // the wheel: one notch = WHEEL_DELTA, and the engine's own wheel keys
 		// (0x0e up / 0x0f down, see sys/input.c) — games watch those, not the
 		// handler, so both are fed
+		int vk = ev->button == Button4 ? 0x0e : 0x0f;
 		if(down && gX11Handlers.mouse_wheel)
 			gX11Handlers.mouse_wheel(ev->button == Button4 ? 120 : -120);
-		SetKey(ev->button == Button4 ? 0x0e : 0x0f, down);
+		/* the wheel reaches a game as a key: OS_KeyState alone is not enough,
+		 * a game polls the presses through the key handlers */
+		if(down)
+		{
+			if(gX11Handlers.key_down)
+				gX11Handlers.key_down(vk, 0);
+		}
+		else if(gX11Handlers.key_up)
+			gX11Handlers.key_up(vk);
+		SetKey(vk, down);
 		return;
 	}
 	if(b < 0)
