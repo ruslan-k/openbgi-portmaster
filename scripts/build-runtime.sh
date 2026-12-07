@@ -69,6 +69,8 @@ install -m 0644 "$root/portmaster/launcher-template.sh" "$stage/launcher-templat
 install -m 0644 "$root/portmaster/openbgi.gptk" "$stage/openbgi.gptk"
 install -m 0644 "$root/portmaster/game.env.example" "$stage/game.env.example"
 install -m 0644 "$root/portmaster/README.md" "$stage/README.md"
+mkdir -p "$stage/example-game"
+cp -f "$root/portmaster/example-game/"* "$stage/example-game/"
 
 echo "== staging the PortMaster runtime folder"
 rt="$dist/runtimes/openbgi_${version}"

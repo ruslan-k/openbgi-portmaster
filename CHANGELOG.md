@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.7
+
+- the package carries `example-game/`, a filled-in port folder (launcher, `.gptk`,
+  `port.json`, `gameinfo.xml`, `game.env`) to copy for a new title
+- `portmaster/example-game/` in the repository shows the same files
+
+The engine binary is unchanged from 1.0.2.
+
 ## 1.0.6
 
 - `SHA256SUMS` covers the files that ship as release assets — the squashfs image
