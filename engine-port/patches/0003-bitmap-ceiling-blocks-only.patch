@@ -1,0 +1,42 @@
+From a5c5ffc6fff506f7b0023903efc9415cfa09d980 Mon Sep 17 00:00:00 2001
+From: hermes <hermes@local>
+Date: Tue, 8 Dec 2026 01:05:14 +0400
+Subject: [PATCH 2/3] text: apply the bitmap ceiling to text blocks, not to
+ single-line plates
+
+---
+ src/gfx/text/layout.c | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/src/gfx/text/layout.c b/src/gfx/text/layout.c
+index 88913bb..f5a5867 100644
+--- a/src/gfx/text/layout.c
++++ b/src/gfx/text/layout.c
+@@ -110,17 +110,19 @@ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str,
+ 		FontInfo_t fi;
+ 		int fitted;
+ 		int cap = dst->h;
+-		if(s_bmpCap)
++		int haveFi = BmpMgr_FontInfo(gTextBmpMgr, &fi, font);
++		if(s_bmpCap && haveFi && dst->h >= 3 * fi.size)
+ 		{
+-			/* BGI_FONT_BMP_MAX: a game that lays bitmap text out itself reserves
+-			 * its own line box; a cell taller than that box is covered by what it
+-			 * draws next, so the request is capped to it here. */
++			/* BGI_FONT_BMP_MAX: a game laying out a block of bitmap text reserves
++			 * its own line box, and a cell taller than that box is covered by what
++			 * it draws next. Only blocks get the ceiling — a single-line plate is
++			 * sized for its glyph and must keep it. */
+ 			const char* e = getenv("BGI_FONT_BMP_MAX");
+ 			int env = e ? atoi(e) : 0;
+ 			if(env > 0 && env < cap)
+ 				cap = env;
+ 		}
+-		if(BmpMgr_FontInfo(gTextBmpMgr, &fi, font) && fi.size > cap && cap >= 8 &&
++		if(haveFi && fi.size > cap && cap >= 8 &&
+ 		   FontCache_OpenSize(gTextBmpMgr->fonts, &fitted, fi.name, cap, fi.widthPct, fi.bold) == 0)
+ 			font = fitted;
+ 	}
+-- 
+2.56.1
+

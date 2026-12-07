@@ -1,0 +1,26 @@
+From f7c1d777b04c1063a0f23e9eb965ef9ffc2b3a8b Mon Sep 17 00:00:00 2001
+From: hermes <hermes@local>
+Date: Tue, 8 Dec 2026 01:26:05 +0400
+Subject: [PATCH 3/3] text: ignore unusable bitmap ceilings and document the
+ wider reach
+
+---
+ src/gfx/text/layout.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/gfx/text/layout.c b/src/gfx/text/layout.c
+index f5a5867..3a13f9a 100644
+--- a/src/gfx/text/layout.c
++++ b/src/gfx/text/layout.c
+@@ -119,7 +119,7 @@ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str,
+ 			 * sized for its glyph and must keep it. */
+ 			const char* e = getenv("BGI_FONT_BMP_MAX");
+ 			int env = e ? atoi(e) : 0;
+-			if(env > 0 && env < cap)
++			if(env >= 8 && env < cap) /* below 8 the request is unusable, keep the fit rule */
+ 				cap = env;
+ 		}
+ 		if(haveFi && fi.size > cap && cap >= 8 &&
+-- 
+2.56.1
+

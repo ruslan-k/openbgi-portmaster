@@ -7,9 +7,9 @@ described below. It is the engine the release runtime is built from.
     base:   0cd224b ("Move version history to CHANGELOG and link release installers")
     tree:   engine/openbgi  (src/, inc/, Makefile, tests/, tools/)
 
-`patches/` holds the layer as a git series against that base, for review and
-for rebasing onto a newer upstream. The fork and the series carry the same
-changes; the tree is what gets built.
+`patches/` holds the layer as a git series against that base, applied in file
+order: 0001 is the original handheld layer, 0002-0004 add the ceiling for text a
+game lays out into its own bitmap. The tree is what gets built.
 
 ## What the layer changes
 

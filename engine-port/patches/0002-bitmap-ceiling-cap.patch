@@ -1,0 +1,94 @@
+From c900f112e1cfaf1123a03edd0ca42fc645bdc4f4 Mon Sep 17 00:00:00 2001
+From: hermes <hermes@local>
+Date: Tue, 8 Dec 2026 00:34:03 +0400
+Subject: [PATCH 1/3] text: cap bitmap-layout text so a game's own line box is
+ not overrun
+
+---
+ inc/bgi/gfx/text.h    |  2 ++
+ src/gfx/bmptext.c     |  4 ++++
+ src/gfx/text/layout.c | 24 +++++++++++++++++++++---
+ 3 files changed, 27 insertions(+), 3 deletions(-)
+
+diff --git a/inc/bgi/gfx/text.h b/inc/bgi/gfx/text.h
+index 87596bf..930c162 100644
+--- a/inc/bgi/gfx/text.h
++++ b/inc/bgi/gfx/text.h
+@@ -240,6 +240,8 @@ int Text_LayoutV(Bmp_t* text, int* outRectCount, Rect_t* rects, int* outLines, i
+ 	const Rect_t* area, const char* str, int parseTags, const char* tags, int font,
+ 	int proportional, int hang, int swing, int spacing, uint32_t colour,
+ 	uint32_t rubyColour, const int32_t style[5], int effect, int level);
++// turn the BGI_FONT_BMP_MAX ceiling on for the next Text_DrawToBitmap call
++void Text_SetBmpCap(int on);
+ // the horizontal layout into a whole bitmap ("91 9C" / "91 9D" / "92 9C")
+ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str, int parseTags,
+ 	const char* tags, int font, int proportional, int hang, int swing, int spacing,
+diff --git a/src/gfx/bmptext.c b/src/gfx/bmptext.c
+index ade2397..8e39540 100644
+--- a/src/gfx/bmptext.c
++++ b/src/gfx/bmptext.c
+@@ -254,8 +254,12 @@ int BmpOp_DrawText(int bmp, int32_t* outLines, int x, int y, const char* str, in
+ 		return (int)0x80000004;
+ 	r = BmpOp_FontOpen(&handle, fontNo, size, widthPct, bold);
+ 	if(r == 0)
++	{
++		Text_SetBmpCap(1);
+ 		Text_DrawToBitmap(&d, outLines, x, y, str, parseTags, tags, handle, prop, hang, 0, spacing, colour,
+ 			rubyColour, style, 0, 0);
++		Text_SetBmpCap(0);
++	}
+ 	return r;
+ }
+ 
+diff --git a/src/gfx/text/layout.c b/src/gfx/text/layout.c
+index 2f50bbe..88913bb 100644
+--- a/src/gfx/text/layout.c
++++ b/src/gfx/text/layout.c
+@@ -84,6 +84,14 @@ int Text_LayoutV(Bmp_t* text, int* outRectCount, Rect_t* rects, int* outLines, i
+ /* "91 9C" / "91 9D" / "92 9C" (BmpOp_DrawText): the horizontal layout of
+  * `str` into a whole bitmap starting at (x, y), the bitmap being the
+  * area; the rectangle list is discarded.  The Text_LayoutH result. */
++static int s_bmpCap;
++
++/* Set by the bitmap-text opcodes only: windowed text keeps its own layout. */
++void Text_SetBmpCap(int on)
++{
++	s_bmpCap = on;
++}
++
+ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str, int parseTags,
+ 	const char* tags, int font, int proportional, int hang, int swing, int spacing,
+ 	uint32_t colour, uint32_t rubyColour, const int32_t style[5], int effect, int level)
+@@ -93,7 +101,6 @@ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str,
+ 	int32_t cur[2];
+ 	int rectCount, r;
+ 
+-	if(getenv("BGI_TDRAW")) fprintf(stderr, "tdraw: dst=%dx%d font=%d len=%d str=%.40s\n", dst->w, dst->h, font, (int)strlen(str), str);
+ 	Rect_FromBmp(&area, dst);
+ 	cur[0] = x;
+ 	cur[1] = y;
+@@ -102,8 +109,19 @@ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str,
+ 	{
+ 		FontInfo_t fi;
+ 		int fitted;
+-		if(BmpMgr_FontInfo(gTextBmpMgr, &fi, font) && fi.size > dst->h && dst->h >= 8 &&
+-		   FontCache_OpenSize(gTextBmpMgr->fonts, &fitted, fi.name, dst->h, fi.widthPct, fi.bold) == 0)
++		int cap = dst->h;
++		if(s_bmpCap)
++		{
++			/* BGI_FONT_BMP_MAX: a game that lays bitmap text out itself reserves
++			 * its own line box; a cell taller than that box is covered by what it
++			 * draws next, so the request is capped to it here. */
++			const char* e = getenv("BGI_FONT_BMP_MAX");
++			int env = e ? atoi(e) : 0;
++			if(env > 0 && env < cap)
++				cap = env;
++		}
++		if(BmpMgr_FontInfo(gTextBmpMgr, &fi, font) && fi.size > cap && cap >= 8 &&
++		   FontCache_OpenSize(gTextBmpMgr->fonts, &fitted, fi.name, cap, fi.widthPct, fi.bold) == 0)
+ 			font = fitted;
+ 	}
+ 	r = Text_LayoutH(dst, &rectCount, rects, outLines, cur, &area, str, parseTags, tags, font, proportional,
+-- 
+2.56.1
+
