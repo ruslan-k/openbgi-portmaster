@@ -14,28 +14,34 @@
 #   - Movies are off (MOVIES=none): the bundled ffmpeg would add tens of MB
 #     for a feature these games rarely need, and PortMaster devices carry
 #     their own decoders.
+#
+# The engine is built from engine/openbgi — the handheld fork of upstream
+# OpenBGI; see engine-port/README.md for its provenance.
 set -euo pipefail
 
 version="${1:-1.0.0}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 image="${OPENBGI_BUILD_IMAGE:-debian:12}"
+engine="$root/engine/openbgi"
 dist="$root/dist"
 stage="$root/build/runtime"
+
+[ -d "$engine" ] || { echo "no engine tree at $engine" >&2; exit 1; }
 
 cd "$root"
 
 echo "== building openbgi $version (aarch64, $image)"
 podman run --rm --arch arm64 \
-  -v "$root:/src:Z" -w /src "$image" bash -ec '
+  -v "$root:/src:Z" -w /src/engine/openbgi "$image" bash -ec '
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
       gcc make pkg-config file binutils squashfs-tools \
       libx11-dev libxext-dev libfreetype-dev libasound2-dev \
       libfontconfig1-dev libvorbis-dev >/dev/null
-    make -j"$(nproc)" MOVIES=none
+    make -j"$(nproc)"
   '
 
-bin="$root/bin/linux/openbgi-arm64"
+bin="$engine/bin/bgi"
 [ -f "$bin" ] || { echo "no binary at $bin" >&2; exit 1; }
 
 echo "== checking the binary"
@@ -44,7 +50,7 @@ max_glibc="$(objdump -T "$bin" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
 echo "   needs at most $max_glibc"
 newer="$(printf '%s\n%s\n' "$max_glibc" GLIBC_2.36 | sort -V | tail -1)"
 [ "$newer" = GLIBC_2.36 ] || { echo "binary needs $max_glibc > GLIBC_2.36" >&2; exit 1; }
-if objdump -T "$bin" | grep -q "$root"; then
+if strings -a "$bin" | grep -q "$root"; then
   echo "binary carries a build path from $root" >&2; exit 1
 fi
 
@@ -52,7 +58,7 @@ echo "== staging"
 rm -rf "$stage" "$dist"
 mkdir -p "$stage" "$dist"
 install -m 0755 "$bin" "$stage/openbgi"
-install -m 0644 "$root/LICENSE" "$stage/LICENSE"
+install -m 0644 "$engine/LICENSE" "$stage/LICENSE"
 install -m 0644 "$root/NOTICES" "$stage/NOTICES"
 mkdir -p "$stage/fonts"
 cp -f "$root"/fonts/*.ttf "$stage/fonts/" 2>/dev/null || true

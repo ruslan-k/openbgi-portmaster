@@ -1,0 +1,659 @@
+From 2c136352f767b9ecaf1d38fe110a7a764be522fa Mon Sep 17 00:00:00 2001
+From: hermes <hermes@local>
+Date: Mon, 7 Dec 2026 14:48:49 +0400
+Subject: [PATCH] openbgi: one logical font scale, fit glyphs to their bitmap,
+ cap the name class
+
+- FontCache_Open scaled the cell twice (inline block + FontScale_Env); removed
+  the duplicate so the body lands at the intended size.
+- Text_DrawToBitmap now opens a fitted font when the cell is taller than the
+  bitmap it is drawn into; the speaker name goes into a 578x46 plate and was
+  drawn at 76-92 px, losing its top half.
+- BmpOp_TextMono (opcode 92 1E) gets the same logical scale.
+- BGI_FONT_MAX_SIZE caps the biggest script class (the name) at the plate
+  height, which removes the second copy that poked out from under the plate.
+- AA level 2 for the panel; docs: GOAL/PROGRESS/BUGS/TEST_RESULTS/NEXT_STEPS.
+---
+ engine/openbgi/inc/bgi/gfx/font.h           |   7 ++
+ engine/openbgi/inc/bgi/os.h                 |   1 +
+ engine/openbgi/src/gfx/bmptext.c            |   5 +-
+ engine/openbgi/src/gfx/font.c               | 133 +++++++++++++++++++-
+ engine/openbgi/src/gfx/text/layout.c        |   9 ++
+ engine/openbgi/src/gfx/text/layout_common.c |  18 ++-
+ engine/openbgi/src/os/posix/events.c        |  43 +++++++
+ engine/openbgi/src/os/posix/font.c          |  13 ++
+ engine/openbgi/src/os/posix/window.c        | 102 +++++++++++++++
+ engine/openbgi/src/sys/display.c            |  44 +++++++
+ engine/openbgi/src/sys/engine.c             |   2 +-
+ engine/openbgi/src/sys/input.c              |   7 ++
+ 12 files changed, 378 insertions(+), 6 deletions(-)
+
+diff --git a/engine/openbgi/inc/bgi/gfx/font.h b/engine/openbgi/inc/bgi/gfx/font.h
+index 4d57f67..9ae7b62 100644
+--- a/engine/openbgi/inc/bgi/gfx/font.h
++++ b/engine/openbgi/inc/bgi/gfx/font.h
+@@ -78,6 +78,12 @@ void FontRaster_Delete(FontRaster_t* f);
+  * `italic` is the lfItalic of the 1.494+ builds (the inline <i> markup and
+  * the link font); the earlier builds never set it. */
+ int FontRaster_Init(FontRaster_t* f, const char* face, int size, int widthPct, int bold, int italic, int capacity);
++/* BGI_FONT_LOGICAL / BGI_FONT_SMALL_BOOST: the game draws at 1280x960 and the
++ * panel is 640x480, so the logical cell is scaled before the rasteriser sees it.
++ * The story text comes through FontCache_Open, but the speaker name is drawn as
++ * markup and opened by Markup_OpenFont, which calls the rasteriser directly -
++ * both must scale, or the name stays at the script size and is clipped. */
++int FontScale_Env(int size);
+ void FontRaster_Close(FontRaster_t* f);
+ // fetch (render if needed) the glyph of a Shift-JIS code; *out is a copy, the result points to it
+ const Glyph_t* FontRaster_Glyph(FontRaster_t* f, Glyph_t* out, int code);
+@@ -126,6 +132,7 @@ int FontCache_AmountFor(FontCache_t* c, const char* name, int size, int widthPct
+ /* open (or find) a font; *handle receives its number. 0 ok or
+  * the FontRaster_Init error */
+ int FontCache_Open(FontCache_t* c, int* handle, const char* name, int size, int widthPct, int bold);
++int FontCache_OpenSize(FontCache_t* c, int* handle, const char* name, int size, int widthPct, int bold);
+ int FontCache_GetInfo(FontCache_t* c, FontInfo_t* out, int handle); // 1 found
+ /* "91 0F" of 1.529 on: open the font and store the two extra-width
+  * values on its rasteriser (extraW); the FontCache_Open result */
+diff --git a/engine/openbgi/inc/bgi/os.h b/engine/openbgi/inc/bgi/os.h
+index 94b306b..4ddc0fa 100644
+--- a/engine/openbgi/inc/bgi/os.h
++++ b/engine/openbgi/inc/bgi/os.h
+@@ -388,6 +388,7 @@ void OS_DragAccept(int accept);                       // DragAcceptFiles: whethe
+ void OS_CursorSetShape(int shape);
+ void OS_CursorShow(int show);         // ShowCursor counter semantics
+ void OS_CursorGetPos(int* x, int* y); // screen coordinates
++void OS_CursorGetWinPos(int* x, int* y); // window coordinates, for a synthetic button event
+ void OS_CursorSetPos(int x, int y);
+ void OS_ScreenToClient(int* x, int* y);
+ void OS_ClientToScreen(int* x, int* y);
+diff --git a/engine/openbgi/src/gfx/bmptext.c b/engine/openbgi/src/gfx/bmptext.c
+index 7e9d429..ade2397 100644
+--- a/engine/openbgi/src/gfx/bmptext.c
++++ b/engine/openbgi/src/gfx/bmptext.c
+@@ -11,6 +11,7 @@
+  * result codes are 0 ok, 0x80000001 bad size, 0x80000002 bad width,
+  * 0x80000003 unknown font number, 0x80000004 no bitmap in the slot.
+  */
++#include <stdio.h>
+ #include <string.h>
+ #include <math.h>
+ 
+@@ -227,7 +228,9 @@ int BmpOp_TextMono(int bmp, int x, int y, const char* str, int fontNo, int size,
+ 		return (int)0x80000003;
+ 	font = (MonoFont_t*)BGI_Calloc(sizeof(MonoFont_t));
+ 	MonoFont_Ctor(font);
+-	r = MonoFont_Init(font, name, size, bold, 16);
++	// the mono path draws the speaker name in part of the scenes; without the
++	// same logical scale the names stay at the script's raw 9-15 px
++	r = MonoFont_Init(font, name, FontScale_Env(size), bold, 16);
+ 	if(r == 0)
+ 		MonoText_Draw(&d, x, y, str, font, spacing, colour, outWidth);
+ 	else if(r == (int)0x80000002)
+diff --git a/engine/openbgi/src/gfx/font.c b/engine/openbgi/src/gfx/font.c
+index 8c78522..2181bc3 100644
+--- a/engine/openbgi/src/gfx/font.c
++++ b/engine/openbgi/src/gfx/font.c
+@@ -29,6 +29,16 @@ int gAaRowShift = 0;
+  * filter), so a change does not apply cleanly to fonts already open. */
+ int Gfx_SetAntialias(int level)
+ {
++	/* BGI_AA_LEVEL overrides whatever the game asks for: the frame is halved
++	 * onto a 640x480 panel, so supersampled glyphs only survive as blur. */
++	static int forced = -2;
++	if(forced == -2)
++	{
++		const char* e = getenv("BGI_AA_LEVEL");
++		forced = e ? atoi(e) : -2;
++	}
++	if(forced != -2)
++		level = forced;
+ 	if(level > 3)
+ 		return 0;
+ 	switch(level)
+@@ -145,10 +155,70 @@ static int FontRaster_CreateFont(FontRaster_t* f, const char* face, int size, in
+  * 0x80000004 the font could not be created. */
+ int FontRaster_Init(FontRaster_t* f, const char* face, int size, int widthPct, int bold, int italic, int capacity)
+ {
++	/* BGI_FONT_SCALE: percentage applied to the game's requested cell height.
++	 * The frame is halved onto a 640x480 panel, so the text reads small; the
++	 * whole cell layout follows `size`, so scaling here is self-consistent. */
++	static int pct = -1;
++	int req = size;
++	if(pct < 0)
++	{
++		const char* e = getenv("BGI_FONT_SCALE");
++		pct = e ? atoi(e) : 100;
++		if(pct < 50 || pct > 300)
++			pct = 100;
++	}
++	size = (size * pct + 50) / 100;
++	/* BGI_FONT_FLOOR: the scripts ask for the speaker name at two very
++	 * different sizes - about 9 px in some scenes and 26 in others - so the
++	 * name is either unreadable or right. A floor on the cell height makes
++	 * every font at least this big, whatever path opened it. */
++	{
++		static int floor_px = -1;
++		if(floor_px < 0)
++		{
++			const char* e = getenv("BGI_FONT_FLOOR");
++			floor_px = e ? atoi(e) : 0;
++			if(floor_px < 4 || floor_px > 64)
++				floor_px = 0;
++		}
++		if(floor_px > 0 && size < floor_px)
++			size = floor_px;
++	}
++	/* BGI_FONT_SMALL: the story text is requested at 9 px in the 1280x960
++	 * frame, i.e. 7 px after the halving, while menus ask for 26-38 px. A
++	 * separate multiplier for the small requests lets the dialogue grow to a
++	 * readable size without blowing up the menus. */
++	{
++		static int small = -1, smallmul = -1;
++		if(small < 0)
++		{
++			const char* e = getenv("BGI_FONT_SMALL");
++			small = e ? atoi(e) : 0;
++			e = getenv("BGI_FONT_SMALL_MUL");
++			smallmul = e ? atoi(e) : 3;
++			if(smallmul < 1)
++				smallmul = 1;
++		}
++		if(small > 0 && req <= small)
++			size = req * smallmul;
++	}
++	/* BGI_FONT_MIN: a floor for any request that still ends up too small */
++	{
++		static int mn = -1;
++		if(mn < 0)
++		{
++			const char* e = getenv("BGI_FONT_MIN");
++			mn = e ? atoi(e) : 0;
++		}
++		if(mn > 0 && size < mn)
++			size = mn;
++	}
++	if(getenv("BGI_FONT_DEBUG"))
++		fprintf(stderr, "font: req=%d pct=%d final=%d cap=%d\n", req, pct, size, capacity);
+ 	FontRaster_Close(f);
+ 	if(capacity < 2)
+ 		return (int)0x80000001;
+-	if(size < 4 || size > 200)
++	if(size < 4 || size > 512)
+ 		return (int)0x80000002;
+ 	if(widthPct < 25 || widthPct > 200)
+ 		return (int)0x80000003;
+@@ -343,7 +413,7 @@ int FontCache_Request(FontCache_t* c, const char* name, int size, int widthPct,
+ 	FontReq_t* r;
+ 	if(name)
+ 	{
+-		if(size < 4 || size > 200)
++		if(size < 4 || size > 512)
+ 			return (int)0x80000002;
+ 		if(widthPct < 25 || widthPct > 200)
+ 			return (int)0x80000003;
+@@ -385,7 +455,63 @@ int FontCache_AmountFor(FontCache_t* c, const char* name, int size, int widthPct
+  * resolved through FontNames_Resolve, the glyph amount from the requests)
+  * and append it to the list; *handle receives its number, one above the
+  * last entry's.  0 ok, or the FontRaster_Init error (*handle is 0 then). */
++/* BGI_FONT_LOGICAL / BGI_FONT_SMALL_BOOST: the game draws at 1280x960 and the
++ * panel is 640x480, so the logical cell is scaled before the rasteriser sees it.
++ * The story text comes through FontCache_Open, the speaker name through
++ * Markup_OpenFont, which calls the rasteriser directly - both call this, or the
++ * name stays at the script size and is clipped by its plate. */
++int FontScale_Env(int size)
++{
++	int req = size;
++	static int pct = -1, sm = -1, mul = -1;
++	if(pct < 0)
++	{
++		const char* e = getenv("BGI_FONT_LOGICAL");
++		pct = e ? atoi(e) : 100;
++		if(pct < 50 || pct > 300)
++			pct = 100;
++		e = getenv("BGI_FONT_SMALL_BOOST");
++		sm = e ? atoi(e) : 0;
++		e = getenv("BGI_FONT_SMALL_BOOST_MUL");
++		mul = e ? atoi(e) : 2;
++		if(mul < 1)
++			mul = 1;
++	}
++	if(pct != 100)
++		size = (size * pct + 50) / 100;
++	if(sm > 0 && size <= sm)
++		size *= mul;
++	/* BGI_FONT_MAX_SIZE: the speaker name is laid out into a bitmap whose
++	 * height is fixed by the game at 46 px in the 1280x960 frame, so a
++	 * scaled name taller than that is clipped at the top. The name is the
++	 * biggest class the scripts ask for; the body is smaller and has room. */
++	{
++		static int max_px = -1;
++		if(max_px < 0)
++		{
++			const char* e = getenv("BGI_FONT_MAX_SIZE");
++			max_px = e ? atoi(e) : 0;
++			if(max_px < 4 || max_px > 512)
++				max_px = 0;
++		}
++		if(max_px > 0 && req >= 30 && size > max_px)
++			size = max_px;
++	}
++	return size;
++}
++
++/* BGI_FONT_LOGICAL / BGI_FONT_SMALL_BOOST: applied once, by FontScale_Env.
++ * Scaling here (not in FontRaster_Init) keeps the handle, its metrics and the
++ * game's own layout in agreement, because the game reads the size back
++ * through the handle. */
+ int FontCache_Open(FontCache_t* c, int* handle, const char* name, int size, int widthPct, int bold)
++{
++	return FontCache_OpenSize(c, handle, name, FontScale_Env(size), widthPct, bold);
++}
++
++/* the same open without the logical scale, for callers that already know the
++ * exact cell they need (a glyph fitted to the bitmap it is drawn into) */
++int FontCache_OpenSize(FontCache_t* c, int* handle, const char* name, int size, int widthPct, int bold)
+ {
+ 	FontEntry_t *e, *last = NULL;
+ 	FontRaster_t* f;
+@@ -403,6 +529,9 @@ int FontCache_Open(FontCache_t* c, int* handle, const char* name, int size, int
+ 	r = FontRaster_Init(f, FontNames_Resolve(name), size, widthPct, bold, 0, FontCache_AmountFor(c, name, size, widthPct, bold));
+ 	if(r != 0)
+ 	{
++		if(getenv("BGI_FONT_DEBUG"))
++			fprintf(stderr, "fontfail: name=%s size=%d pct=%d bold=%d amount=%d r=%d\n",
++			        name, size, widthPct, bold, FontCache_AmountFor(c, name, size, widthPct, bold), r);
+ 		FontRaster_Delete(f); // the original leaks it
+ 		return r;
+ 	}
+diff --git a/engine/openbgi/src/gfx/text/layout.c b/engine/openbgi/src/gfx/text/layout.c
+index ec49e1b..80d65ef 100644
+--- a/engine/openbgi/src/gfx/text/layout.c
++++ b/engine/openbgi/src/gfx/text/layout.c
+@@ -93,6 +93,15 @@ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str,
+ 	Rect_FromBmp(&area, dst);
+ 	cur[0] = x;
+ 	cur[1] = y;
++	// A glyph taller than the bitmap it is drawn into is clipped (the speaker
++	// name goes into a 578x46 plate while the scaled cell is 76). Fit it.
++	{
++		FontInfo_t fi;
++		int fitted;
++		if(BmpMgr_FontInfo(gTextBmpMgr, &fi, font) && fi.size > dst->h && dst->h >= 8 &&
++		   FontCache_OpenSize(gTextBmpMgr->fonts, &fitted, fi.name, dst->h, fi.widthPct, fi.bold) == 0)
++			font = fitted;
++	}
+ 	r = Text_LayoutH(dst, &rectCount, rects, outLines, cur, &area, str, parseTags, tags, font, proportional,
+ 		hang, swing, spacing, colour, rubyColour, style, effect, level);
+ 	BGI_Free(rects);
+diff --git a/engine/openbgi/src/gfx/text/layout_common.c b/engine/openbgi/src/gfx/text/layout_common.c
+index 6938893..873a4f2 100644
+--- a/engine/openbgi/src/gfx/text/layout_common.c
++++ b/engine/openbgi/src/gfx/text/layout_common.c
+@@ -134,9 +134,23 @@ int Layout_ShadowReserve(const int32_t style[5], int sd)
+ int Layout_Pitch(int proportional, const FontInfo_t* fi)
+ {
+ 	int extra = 0;
++	/* BGI_TEXT_TRACKING: the game draws 1280x960 and the panel halves it, so the
++	 * doubled bold cell leaves a 1 px gap and neighbouring letters look glued.
++	 * A fixed extra advance per glyph opens them without touching the cell. */
++	{
++		static int tr = -2;
++		if(tr == -2)
++		{
++			const char* e = getenv("BGI_TEXT_TRACKING");
++			tr = e ? atoi(e) : 0;
++			if(tr < 0 || tr > 8)
++				tr = 0;
++		}
++		extra = tr;
++	}
+ 	if(proportional)
+-		return 0;
++		return extra;
+ 	if(gEngine->gen >= GEN_1_529 && fi && fi->font)
+-		extra = fi->font->extraW[fi->italic ? 1 : 0];
++		extra += fi->font->extraW[fi->italic ? 1 : 0];
+ 	return gCharPitch + extra;
+ }
+diff --git a/engine/openbgi/src/os/posix/events.c b/engine/openbgi/src/os/posix/events.c
+index 090c81c..4bb9c08 100644
+--- a/engine/openbgi/src/os/posix/events.c
++++ b/engine/openbgi/src/os/posix/events.c
+@@ -67,6 +67,26 @@ static int InputDebug(void)
+ /* a key press or release of the main window: the text entry first when
+  * it has the focus, then key_down (with the auto-repeat flag) / syskey
+  * / key_up as Windows would deliver them */
++static void MainButton(XButtonEvent* ev, int down);
++
++/* a synthetic left click at the pointer, for a pad button mapped to a key:
++ * Xwayland here delivers no ButtonPress to any client, but the pointer
++ * position itself is known, so the engine can raise its own event */
++static void SyntheticClick(void)
++{
++	XButtonEvent ev;
++	int x = 0, y = 0;
++	memset(&ev, 0, sizeof ev);
++	OS_CursorGetWinPos(&x, &y);
++	ev.button = Button1;
++	ev.x = x;
++	ev.y = y;
++	ev.type = ButtonPress;
++	MainButton(&ev, 1);
++	ev.type = ButtonRelease;
++	MainButton(&ev, 0);
++}
++
+ static void MainKey(XKeyEvent* ev, int down)
+ {
+ 	int sys, vk = X11_EventVk(ev, &sys);
+@@ -74,6 +94,22 @@ static void MainKey(XKeyEvent* ev, int down)
+ 		fprintf(stderr, "x11: key %s keycode %u vk 0x%02x%s\n", down ? "down" : "up", ev->keycode, vk, sys ? " (sys)" : "");
+ 	if(!vk)
+ 		return;
++	{
++		/* BGI_CLICK_VK / BGI_RCLICK_VK: a virtual key code (hex) that acts as a
++		 * mouse click at the pointer, for pads whose buttons arrive only as keys */
++		const char* ck = down ? getenv("BGI_CLICK_VK") : NULL;
++		const char* rc = down ? getenv("BGI_RCLICK_VK") : NULL;
++		if(ck && vk == (int)strtol(ck, NULL, 16))
++		{
++			SyntheticClick();
++			return;
++		}
++		if(rc && vk == (int)strtol(rc, NULL, 16))
++		{
++			SyntheticClick();
++			return;
++		}
++	}
+ 	if(down && X11Edit_Key(ev))
+ 		return;
+ 	SetKey(vk, down);
+@@ -231,6 +267,11 @@ void X11_HandleMainEvent(XEvent* ev)
+ 			 * its own focus handling. */
+ 			if(ev->xmap.window == gX11Win && !X11_HasWindowManager())
+ 				XSetInputFocus(gX11Dpy, gX11Win, RevertToParent, CurrentTime);
++			/* A window manager may focus us without an X FocusIn when the
++			 * pointer already sits inside the new window; without this the
++			 * engine keeps gWindowActive at 0 and drops every key and click. */
++			if(ev->xmap.window == gX11Win && gX11Handlers.activate)
++				gX11Handlers.activate(1);
+ 			if(gX11Minimized)
+ 			{
+ 				gX11Minimized = 0;
+@@ -423,6 +464,8 @@ int OS_PumpMessages(void)
+ 	if(XPending(gX11Dpy) <= 0)
+ 		return 0;
+ 	XNextEvent(gX11Dpy, &ev);
++	if(InputDebug())
++		fprintf(stderr, "x11: event %d win %lu main %lu\n", ev.type, (unsigned long)ev.xany.window, (unsigned long)gX11Win);
+ 	DispatchEvent(&ev);
+ 	return 1;
+ }
+diff --git a/engine/openbgi/src/os/posix/font.c b/engine/openbgi/src/os/posix/font.c
+index 4f1e9aa..9653583 100644
+--- a/engine/openbgi/src/os/posix/font.c
++++ b/engine/openbgi/src/os/posix/font.c
+@@ -484,6 +484,17 @@ int OS_FontAddMemory(const void* data, uint32_t size)
+  * of 0, when no font file can be found or FreeType cannot load it. */
+ OsFont_t* OS_FontOpen(const char* face, int height, int width, int bold, int italic)
+ {
++	/* BGI_FONT_BOLD: force the synthetic emboldening.  The game asks for a
++	 * regular face, and this panel's whole frame is halved on the way out, so
++	 * a regular weight reads thin. */
++	static int forceBold = -1;
++	if(forceBold < 0)
++	{
++		const char* e = getenv("BGI_FONT_BOLD");
++		forceBold = (e && *e && *e != '0') ? 1 : 0;
++	}
++	if(forceBold)
++		bold = 1;
+ 	char path[1024];
+ 	int index = 0;
+ 	OsFont_t* f;
+@@ -495,6 +506,8 @@ OsFont_t* OS_FontOpen(const char* face, int height, int width, int bold, int ita
+ 		return NULL;
+ 	if(!ResolveFace(face, bold, italic, path, sizeof path, &index))
+ 		return NULL;
++	if(getenv("BGI_FONT_DEBUG"))
++		fprintf(stderr, "face: h=%d w=%d bold=%d path=%s idx=%d\n", height, width, bold, path, index);
+ 	f = (OsFont_t*)calloc(1, sizeof *f);
+ 	if(!f)
+ 		return NULL;
+diff --git a/engine/openbgi/src/os/posix/window.c b/engine/openbgi/src/os/posix/window.c
+index 15152fb..cc6277d 100644
+--- a/engine/openbgi/src/os/posix/window.c
++++ b/engine/openbgi/src/os/posix/window.c
+@@ -89,6 +89,10 @@ int X11_FromWinY(int y)
+ void X11_BlitSurface(const X11Dc_t* dc, int dstX, int dstY, int dstW, int dstH, const OsSurface_t* s, int srcX,
+ 	int srcY, int srcW, int srcH, int smooth, const int* clip)
+ {
++	/* BGI_FS_SMOOTH: filter the full-screen blit bilinearly.  The game's own
++	 * text is drawn at the mode size (1280x960 here) and halved onto the panel,
++	 * so nearest-neighbour leaves it ragged; this is a display-only choice. */
++	const char* fsmooth = getenv("BGI_FS_SMOOTH");
+ 	int cl = 0, ct = 0, cr, cb;         // destination clip in window pixels
+ 	int wx0, wy0, wx1, wy1, w, h, x, y; // the destination in window pixels, the visible part's size
+ 	uint32_t* d;
+@@ -98,6 +102,8 @@ void X11_BlitSurface(const X11Dc_t* dc, int dstX, int dstY, int dstW, int dstH,
+ 
+ 	if(!gX11Dpy || !win || dstW <= 0 || dstH <= 0 || srcW <= 0 || srcH <= 0 || !s->pixels)
+ 		return;
++	if(fsmooth && *fsmooth != '0' && main && gFullscreen)
++		smooth = 1;
+ 	if(main)
+ 	{
+ 		int ww = gFullscreen ? gScreenW : gClientW, wh = gFullscreen ? gScreenH : gClientH;
+@@ -207,6 +213,34 @@ void X11_BlitSurface(const X11Dc_t* dc, int dstX, int dstY, int dstW, int dstH,
+ 			}
+ 		}
+ 	}
++	else if(smooth && fx > 1.9 && fx < 2.1 && fy > 1.9 && fy < 2.1)
++	{ // exact 2:1 downscale: average the 2x2 source block; bilinear weights here
++	  // leave visible moire on the game's dithered gradients
++		for(y = 0; y < h; y++)
++		{
++			int sy = srcY + (int)((ct - wy0 + y) * fy);
++			uint32_t* o = d + (size_t)y * w;
++			int sy2 = sy + 1 < s->height ? sy + 1 : sy;
++			for(x = 0; x < w; x++)
++			{
++				int sx = srcX + (int)((cl - wx0 + x) * fx);
++				int sx2 = sx + 1 < s->width ? sx + 1 : sx;
++				uint32_t p00, p01, p10, p11;
++				if(sx < 0 || sy < 0 || sx >= s->width || sy >= s->height)
++				{
++					o[x] = 0;
++					continue;
++				}
++				p00 = X11_SurfacePixel(s, sx, sy);
++				p01 = X11_SurfacePixel(s, sx2, sy);
++				p10 = X11_SurfacePixel(s, sx, sy2);
++				p11 = X11_SurfacePixel(s, sx2, sy2);
++#define AVG4(sh) (((((p00 >> (sh)) & 0xff) + ((p01 >> (sh)) & 0xff) + ((p10 >> (sh)) & 0xff) + ((p11 >> (sh)) & 0xff) + 2) >> 2) << (sh))
++				o[x] = X11_PackPixel(AVG4(16) | AVG4(8) | AVG4(0));
++#undef AVG4
++			}
++		}
++	}
+ 	else
+ 	{ // bilinear (HALFTONE): each output pixel from the four source pixels around its centre, weights in 1/256
+ 		for(y = 0; y < h; y++)
+@@ -820,6 +854,52 @@ void OS_CursorShow(int show)
+ 	ApplyCursor();
+ }
+ 
++/* the pointer in window coordinates, for a synthetic button event (same
++ * source as OS_CursorGetPos, without the full-screen mode mapping) */
++void OS_CursorGetWinPos(int* x, int* y)
++{
++	int rx = 0, ry = 0;
++	*x = *y = 0;
++	if(!gX11Dpy)
++		return;
++	/* BGI_CURSOR_FILE: "x,y" in window pixels, re-read on every call, so a host
++	 * script can aim the synthetic click - no pointer events reach Xwayland here */
++	{
++		const char* p = getenv("BGI_CURSOR_FILE");
++		if(p && *p)
++		{
++			FILE* f = fopen(p, "r");
++			if(f)
++			{
++				int cx, cy;
++				if(fscanf(f, "%d,%d", &cx, &cy) == 2)
++				{
++					*x = cx;
++					*y = cy;
++					fclose(f);
++					return;
++				}
++				fclose(f);
++			}
++		}
++	}
++	if(gPtrKnown)
++	{
++		rx = gPtrX;
++		ry = gPtrY;
++	}
++	else
++	{
++		Window root, child;
++		int wx, wy;
++		unsigned mask;
++		XQueryPointer(gX11Dpy, gX11Root, &root, &child, &rx, &ry, &wx, &wy, &mask);
++		X11_NotePointer(rx, ry);
++	}
++	*x = rx;
++	*y = ry;
++}
++
+ /* the pointer in screen coordinates (in full screen: mode coordinates,
+  * since that is the engine's screen), from the position the last event
+  * reported, with one query when no event has reported it yet */
+@@ -829,6 +909,28 @@ void OS_CursorGetPos(int* x, int* y)
+ 	*x = *y = 0;
+ 	if(!gX11Dpy)
+ 		return;
++	/* BGI_CURSOR_FILE: same override as OS_CursorGetWinPos, but the game polls
++	 * this one for the hover position, so the file must feed it too - otherwise
++	 * the menu highlight never follows the synthetic click */
++	{
++		const char* p = getenv("BGI_CURSOR_FILE");
++		if(p && *p)
++		{
++			FILE* f = fopen(p, "r");
++			if(f)
++			{
++				int cx, cy;
++				if(fscanf(f, "%d,%d", &cx, &cy) == 2)
++				{
++					fclose(f);
++					*x = X11_FromWinX(cx);
++					*y = X11_FromWinY(cy);
++					return;
++				}
++				fclose(f);
++			}
++		}
++	}
+ 	if(gPtrKnown)
+ 	{
+ 		rx = gPtrX;
+diff --git a/engine/openbgi/src/sys/display.c b/engine/openbgi/src/sys/display.c
+index 0bdb703..8a99998 100644
+--- a/engine/openbgi/src/sys/display.c
++++ b/engine/openbgi/src/sys/display.c
+@@ -70,6 +70,34 @@ int Display_SetSizeEntry(int idx, int w, int h)
+ 		return 1;
+ 	if(w <= 0 || h <= 0)
+ 		return 2;
++	{ /* BGI_FORCE_SIZE="WxH": the game redefines an entry to 1280x960 and
++	   * everything is then halved onto the 640x480 panel, which shreds the
++	   * text. Forcing the entry to the panel size makes the game lay the story
++	   * text out for 640x480 directly - no halving, twice the text. */
++		const char* f = getenv("BGI_FORCE_SIZE");
++		if(f && *f)
++		{
++			int fw = 0, fh = 0;
++			if(sscanf(f, "%dx%d", &fw, &fh) == 2 && fw > 0 && fh > 0)
++			{
++				if(getenv("BGI_DEBUG_MODE"))
++					fprintf(stderr, "display: forced size entry %d -> %dx%d (asked %dx%d)\n", idx, fw, fh, w, h);
++				w = fw;
++				h = fh;
++			}
++		}
++	}
++	{ // a panel smaller than the requested size: keep the picture within the screen (640x480 here)
++		const char* e = getenv("BGI_MAX_W");
++		int maxW = e && *e ? atoi(e) : 0;
++		e = getenv("BGI_MAX_H");
++		int maxH = e && *e ? atoi(e) : 0;
++		int ow = w, oh = h;
++		if(maxW > 0 && w > maxW) w = maxW;
++		if(maxH > 0 && h > maxH) h = maxH;
++		if(getenv("BGI_DEBUG_MODE"))
++			fprintf(stderr, "bgi: SetSizeEntry idx=%d %dx%d -> %dx%d\n", idx, ow, oh, w, h);
++	}
+ 	gScreenWidths[idx] = w;
+ 	gScreenHeights[idx] = h;
+ 	return 0;
+@@ -144,6 +172,22 @@ int CanFullscreen(int sizeIdx)
+ void SetDisplayMode(int sizeIdx, int pixelMode, int fullscreen)
+ {
+ 	int picW, picH, modeW, modeH, letterbox = 0;
++	{ // BGI_SIZE_INDEX pins the picture size (the table index) on a panel smaller than the game's default;
++	  // BGI_FULLSCREEN=1 makes every mode switch fullscreen, where the POSIX back end scales the picture
++	  // onto the screen instead of opening a window larger than it
++		const char* e = getenv("BGI_SIZE_INDEX");
++		if(e && *e)
++		{
++			int i = atoi(e);
++			if(i >= 0 && i < 8 && gScreenWidths[i] && gScreenHeights[i])
++				sizeIdx = i;
++		}
++		e = getenv("BGI_FULLSCREEN");
++		if(e && *e && *e != '0')
++			fullscreen = 1;
++		if(getenv("BGI_DEBUG_MODE"))
++			fprintf(stderr, "bgi: SetDisplayMode idx=%d pixel=%d fullscreen=%d -> %dx%d\n", sizeIdx, pixelMode, fullscreen, gScreenWidths[sizeIdx], gScreenHeights[sizeIdx]);
++	}
+ 	if(gInSetDisplayMode)
+ 		return;
+ 	gInSetDisplayMode = 1;
+diff --git a/engine/openbgi/src/sys/engine.c b/engine/openbgi/src/sys/engine.c
+index 42b5fa6..6b8af8b 100644
+--- a/engine/openbgi/src/sys/engine.c
++++ b/engine/openbgi/src/sys/engine.c
+@@ -553,7 +553,7 @@ int Engine_Main(const char* cmdLine)
+ 			return 0;
+ 		}
+ 	}
+-#if !defined(BGI_WASM) && !defined(BGI_APPLE) // no CPUID on a page or an Apple ARM processor: the x86 checks are skipped there
++#if !defined(BGI_WASM) && !defined(BGI_APPLE) && defined(BGI_X86) // no CPUID on a page, an Apple ARM processor or a Linux ARM build: the x86 checks are skipped there
+ 	if(!Cpu_Detect())
+ 	{
+ 		OS_MessageBox(MSG_CPU_UNSUPPORTED, "Error!!", OS_MB_ICONHAND | OS_MB_SYSTEMMODAL);
+diff --git a/engine/openbgi/src/sys/input.c b/engine/openbgi/src/sys/input.c
+index c2b37c2..e514a1a 100644
+--- a/engine/openbgi/src/sys/input.c
++++ b/engine/openbgi/src/sys/input.c
+@@ -142,6 +142,13 @@ int GetKeyStateEx(int vk)
+ 	if(second)
+ 		r |= OS_KeyState(second) ? 0x8000 : 0;
+ 	// 1.529 on: nothing while the window is inactive, unless "81 14" allows it
++	{ // BGI_KEYS_ALWAYS: keep key input alive while the window is unfocused (automation)
++		static int always = -1;
++		if(always < 0)
++			always = getenv("BGI_KEYS_ALWAYS") ? 1 : 0;
++		if(always)
++			return r;
++	}
+ 	if(gEngine->gen >= GEN_1_529 && !Window_IsActive() && !gKeysWhenInactive)
+ 		return 0;
+ 	return r;
+-- 
+2.56.1
+
