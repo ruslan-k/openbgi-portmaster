@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- documentation: `BGI_FONT_BMP_MAX` also governs how wide a wrapped line turns
+  out, because the game wraps by its own metrics and then clips to the bitmap.
+  Too high a ceiling loses the tail of every long record; the tested title needs
+  `32` on a 640x480 panel (dialogue body 16 px, name plate 15 px).
+
 ## 1.1.5
 
 - a synthetic click now uses the pointer the X server reports, translated into
