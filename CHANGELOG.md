@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- the ceiling from 1.1.0 applies only to blocks of bitmap text (a destination at
+  least three lines tall); a single-line plate is sized for its glyph and keeps
+  its size, so speaker names are not shrunk by it
+
 ## 1.1.0
 
 - `BGI_FONT_BMP_MAX`: caps the size of text a game lays out into a bitmap of its

@@ -110,17 +110,19 @@ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str, 
 		FontInfo_t fi;
 		int fitted;
 		int cap = dst->h;
-		if(s_bmpCap)
+		int haveFi = BmpMgr_FontInfo(gTextBmpMgr, &fi, font);
+		if(s_bmpCap && haveFi && dst->h >= 3 * fi.size)
 		{
-			/* BGI_FONT_BMP_MAX: a game that lays bitmap text out itself reserves
-			 * its own line box; a cell taller than that box is covered by what it
-			 * draws next, so the request is capped to it here. */
+			/* BGI_FONT_BMP_MAX: a game laying out a block of bitmap text reserves
+			 * its own line box, and a cell taller than that box is covered by what
+			 * it draws next. Only blocks get the ceiling — a single-line plate is
+			 * sized for its glyph and must keep it. */
 			const char* e = getenv("BGI_FONT_BMP_MAX");
 			int env = e ? atoi(e) : 0;
 			if(env > 0 && env < cap)
 				cap = env;
 		}
-		if(BmpMgr_FontInfo(gTextBmpMgr, &fi, font) && fi.size > cap && cap >= 8 &&
+		if(haveFi && fi.size > cap && cap >= 8 &&
 		   FontCache_OpenSize(gTextBmpMgr->fonts, &fitted, fi.name, cap, fi.widthPct, fi.bold) == 0)
 			font = fitted;
 	}
