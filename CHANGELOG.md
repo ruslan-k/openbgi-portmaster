@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.6
+
+- `SHA256SUMS` covers the files that ship as release assets — the squashfs image
+  and the runtime tarball. 1.0.5 also listed the two files inside that tarball,
+  which are not separate assets, so `sha256sum -c` reported them as missing
+
+The engine binary is unchanged from 1.0.2.
+
 ## 1.0.5
 
 - `SHA256SUMS` lists the runtime binary and the descriptor with paths relative
