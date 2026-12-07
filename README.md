@@ -144,7 +144,10 @@ image itself is not byte-identical across machines (mksquashfs records the
 files' timestamps and owner), so compare `openbgi` inside it rather than the
 `.squashfs` hash.
 
-Engine tree and its provenance: `engine-port/README.md`.
+Engine tree and its provenance: `engine-port/README.md`. Upstream's newer
+tree (`src/`, `include/`, `docs/manual/`) is kept in the repository for
+reference and for rebasing the handheld layer; the runtime does not build it.
+Compatibility and its limits: `COMPATIBILITY.md`.
 
 ## Licence
 
