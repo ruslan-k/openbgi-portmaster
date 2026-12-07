@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.5
+
+- a synthetic click now uses the pointer the X server reports, translated into
+  window coordinates, instead of trusting a position cached from events. Xwayland
+  delivers no motion here, so the cache stayed at the last event and every click
+  landed there; the on-screen buttons below the dialogue could not be reached.
+  `BGI_CURSOR_FILE` still overrides the position for host-driven automation.
+
 ## 1.1.2
 
 - `BGI_FONT_BMP_MAX` values below 8 are ignored instead of bypassing the

@@ -44,6 +44,7 @@ unset otherwise:
 | `BGI_LINE_PITCH` | percent of the line advance (50–100); lower fits more lines per page |
 | `BGI_AA_LEVEL` | glyph supersampling: `-1` 1×, `0` 2×, `1` 4×, `2` 8× |
 | `BGI_FONT_GOTHIC` / `BGI_FONT_MINCHO` | font files to use instead of the built-in ones |
+| `BGI_CURSOR_FILE` | `x,y` that overrides where a synthetic click lands; leave unset on a handheld, the real pointer is used |
 | `BGI_FULLSCREEN` | `1` fills the panel, keeping the aspect ratio |
 
 Text never leaves its box: when a line does not fit the text area the engine

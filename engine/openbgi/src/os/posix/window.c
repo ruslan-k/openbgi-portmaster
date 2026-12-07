@@ -883,17 +883,24 @@ void OS_CursorGetWinPos(int* x, int* y)
 			}
 		}
 	}
-	if(gPtrKnown)
-	{
-		rx = gPtrX;
-		ry = gPtrY;
-	}
-	else
+	/* ask the server: Xwayland delivers no motion here, so a cached position
+	 * would stay at whatever the last event said and every click would land there */
 	{
 		Window root, child;
 		int wx, wy;
 		unsigned mask;
 		XQueryPointer(gX11Dpy, gX11Root, &root, &child, &rx, &ry, &wx, &wy, &mask);
+		/* the query answers in root coordinates; the rest of the engine works in
+		 * window ones */
+		if(gX11Win)
+		{
+			int tx = 0, ty = 0;
+			if(XTranslateCoordinates(gX11Dpy, gX11Root, gX11Win, rx, ry, &tx, &ty, &child))
+			{
+				rx = tx;
+				ry = ty;
+			}
+		}
 		X11_NotePointer(rx, ry);
 	}
 	*x = rx;
@@ -931,17 +938,24 @@ void OS_CursorGetPos(int* x, int* y)
 			}
 		}
 	}
-	if(gPtrKnown)
-	{
-		rx = gPtrX;
-		ry = gPtrY;
-	}
-	else
+	/* ask the server: Xwayland delivers no motion here, so a cached position
+	 * would stay at whatever the last event said and every click would land there */
 	{
 		Window root, child;
 		int wx, wy;
 		unsigned mask;
 		XQueryPointer(gX11Dpy, gX11Root, &root, &child, &rx, &ry, &wx, &wy, &mask);
+		/* the query answers in root coordinates; the rest of the engine works in
+		 * window ones */
+		if(gX11Win)
+		{
+			int tx = 0, ty = 0;
+			if(XTranslateCoordinates(gX11Dpy, gX11Root, gX11Win, rx, ry, &tx, &ty, &child))
+			{
+				rx = tx;
+				ry = ty;
+			}
+		}
 		X11_NotePointer(rx, ry);
 	}
 	if(gFullscreen)

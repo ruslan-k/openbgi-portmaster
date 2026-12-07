@@ -80,6 +80,7 @@ static void SyntheticClick(int button)
 	int x = 0, y = 0;
 	memset(&ev, 0, sizeof ev);
 	OS_CursorGetWinPos(&x, &y);
+	if(getenv("BGI_INPUT_DEBUG")) fprintf(stderr, "click: at %d,%d\n", x, y);
 	ev.button = button;
 	ev.x = x;
 	ev.y = y;
