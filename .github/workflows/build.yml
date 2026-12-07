@@ -1,0 +1,65 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same container and the same script as a local build, so CI and a
+      # maintainer's build produce the same binary. arm64 runs under qemu.
+      - name: Install podman with arm64 emulation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq podman qemu-user-static
+          sudo podman run --rm --privileged docker.io/tonistiigi/binfmt --install arm64
+
+      - name: Build and pack the runtime
+        run: ./scripts/build-runtime.sh "${GITHUB_REF_NAME#v}"
+
+      - name: Check the package
+        run: |
+          set -e
+          test -s dist/openbgi_*.squashfs
+          # nothing game specific may ship
+          if strings -a dist/*.squashfs | grep -qiE 'subahibi|subarashiki|wonderful everyday'; then
+            echo "the package mentions a specific game" >&2; exit 1
+          fi
+          # no build paths from the runner
+          if strings -a dist/*.squashfs | grep -q "/home/runner"; then
+            echo "the package carries a runner path" >&2; exit 1
+          fi
+          command -v unsquashfs >/dev/null || sudo apt-get install -y -qq squashfs-tools
+          unsquashfs -l dist/*.squashfs | grep -qx 'squashfs-root/openbgi'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openbgi-runtime
+          path: |
+            dist/*.squashfs
+            dist/SHA256SUMS
+
+  release:
+    needs: runtime
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: openbgi-runtime
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.squashfs
+            dist/SHA256SUMS
+          generate_release_notes: true
