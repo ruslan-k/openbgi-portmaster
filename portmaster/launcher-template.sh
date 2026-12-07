@@ -44,7 +44,11 @@ fi
 obgi_dir="$HOME/openbgi"
 $ESUDO mkdir -p "$obgi_dir"
 $ESUDO umount "$obgi_dir" 2>/dev/null || true
-$ESUDO mount "$controlfolder/libs/${runtime}.squashfs" "$obgi_dir"
+if ! $ESUDO mount "$controlfolder/libs/${runtime}.squashfs" "$obgi_dir"; then
+  pm_message "Could not mount ${runtime}.squashfs. Reinstall the runtime with PortMaster."
+  sleep 5
+  exit 1
+fi
 
 export XDG_DATA_HOME="$CONFDIR"
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
@@ -55,10 +59,13 @@ bind_directories ~/.local/share/openbgi "$CONFDIR/openbgi"
 # optional per-game tuning (small-screen text, scaling, engine profile)
 [ -f "$GAMEDIR/game.env" ] && . "$GAMEDIR/game.env"
 
-$GPTOKEYB "$PORTNAME" -c "./$PORTNAME.gptk.$ANALOGSTICKS" &
+# the mapping may be a plain .gptk or split by the analog-sticks setting
+gptk="./$PORTNAME.gptk"
+[ -f "$gptk.$ANALOGSTICKS" ] && gptk="$gptk.$ANALOGSTICKS"
+$GPTOKEYB "$PORTNAME" -c "$gptk" &
 pm_platform_helper "$obgi_dir/openbgi"
 
-"$obgi_dir/openbgi" "$GAMEDIR/gamedata"
+"$obgi_dir/openbgi" $OPENBGI_OPTS "$GAMEDIR/gamedata"
 
 if [[ "$PM_CAN_MOUNT" != "N" ]]; then
   $ESUDO umount "$obgi_dir"

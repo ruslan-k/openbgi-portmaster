@@ -44,6 +44,7 @@ jobs:
           name: openbgi-runtime
           path: |
             dist/*.squashfs
+            dist/*.squashfs.sha256
             dist/SHA256SUMS
 
   release:
@@ -61,5 +62,6 @@ jobs:
         with:
           files: |
             dist/*.squashfs
+            dist/*.squashfs.sha256
             dist/SHA256SUMS
           generate_release_notes: true

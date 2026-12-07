@@ -828,6 +828,15 @@ static void RichShowStep(WaitTextRich_t* w)
 		{
 			if(c->shown)
 				continue;
+			if(c->delay != 0 && !fastMode)
+			{
+				if(--c->delay == 0)
+				{
+					c->fadeStep = 0;
+					c->fadeSteps = gRubyFadeSteps;
+				}
+				continue;
+			}
 			/* A small panel fits fewer lines than the script assumed, so the
 			 * bottom line used to fall outside the text area and was lost.
 			 * Scroll the layer like the plain path does instead. */
@@ -840,15 +849,6 @@ static void RichShowStep(WaitTextRich_t* w)
 					Window_Scroll(t->win, adv);
 					w->scrollShift += adv;
 				}
-			}
-			if(c->delay != 0 && !fastMode)
-			{
-				if(--c->delay == 0)
-				{
-					c->fadeStep = 0;
-					c->fadeSteps = gRubyFadeSteps;
-				}
-				continue;
 			}
 			if((uint32_t)c->fadeStep < (uint32_t)c->fadeSteps && !fastMode)
 			{

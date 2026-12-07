@@ -69,16 +69,36 @@ static int InputDebug(void)
  * / key_up as Windows would deliver them */
 static void MainButton(XButtonEvent* ev, int down);
 
-/* a synthetic left click at the pointer, for a pad button mapped to a key:
+/* a synthetic click at the pointer, for a pad button mapped to a key:
  * Xwayland here delivers no ButtonPress to any client, but the pointer
- * position itself is known, so the engine can raise its own event */
-static void SyntheticClick(void)
+ * position itself is known, so the engine can raise its own event.  The
+ * button matters: a game opens its dialogue history on Button3. */
+static void SyntheticWheel(int button);   /* 4 up, 5 down */
+static void SyntheticClick(int button)
 {
 	XButtonEvent ev;
 	int x = 0, y = 0;
 	memset(&ev, 0, sizeof ev);
 	OS_CursorGetWinPos(&x, &y);
-	ev.button = Button1;
+	ev.button = button;
+	ev.x = x;
+	ev.y = y;
+	ev.type = ButtonPress;
+	MainButton(&ev, 1);
+	ev.type = ButtonRelease;
+	MainButton(&ev, 0);
+}
+
+/* a synthetic wheel step at the pointer: BGI games page their dialogue
+ * history on the wheel, and a handheld has neither wheel nor working
+ * ButtonPress delivery, so the step is raised the same way as a click */
+static void SyntheticWheel(int button)
+{
+	XButtonEvent ev;
+	int x = 0, y = 0;
+	memset(&ev, 0, sizeof ev);
+	OS_CursorGetWinPos(&x, &y);
+	ev.button = button;
 	ev.x = x;
 	ev.y = y;
 	ev.type = ButtonPress;
@@ -101,13 +121,29 @@ static void MainKey(XKeyEvent* ev, int down)
 		const char* rc = down ? getenv("BGI_RCLICK_VK") : NULL;
 		if(ck && vk == (int)strtol(ck, NULL, 16))
 		{
-			SyntheticClick();
+			SyntheticClick(Button1);
 			return;
 		}
 		if(rc && vk == (int)strtol(rc, NULL, 16))
 		{
-			SyntheticClick();
+			SyntheticClick(Button3);
 			return;
+		}
+		/* BGI_WHEEL_UP_VK / BGI_WHEEL_DOWN_VK: the dialogue history pages on
+		 * the wheel; a pad has no wheel, so two buttons stand in for it */
+		{
+			const char* wu = down ? getenv("BGI_WHEEL_UP_VK") : NULL;
+			const char* wd = down ? getenv("BGI_WHEEL_DOWN_VK") : NULL;
+			if(wu && vk == (int)strtol(wu, NULL, 16))
+			{
+				SyntheticWheel(Button4);
+				return;
+			}
+			if(wd && vk == (int)strtol(wd, NULL, 16))
+			{
+				SyntheticWheel(Button5);
+				return;
+			}
 		}
 	}
 	if(down && X11Edit_Key(ev))
@@ -167,9 +203,12 @@ static void MainButton(XButtonEvent* ev, int down)
 	if(InputDebug())
 		fprintf(stderr, "x11: button %u %s at %d,%d\n", ev->button, down ? "down" : "up", x, y);
 	if(ev->button == Button4 || ev->button == Button5)
-	{ // the wheel: one notch = WHEEL_DELTA
+	{ // the wheel: one notch = WHEEL_DELTA, and the engine's own wheel keys
+		// (0x0e up / 0x0f down, see sys/input.c) — games watch those, not the
+		// handler, so both are fed
 		if(down && gX11Handlers.mouse_wheel)
 			gX11Handlers.mouse_wheel(ev->button == Button4 ? 120 : -120);
+		SetKey(ev->button == Button4 ? 0x0e : 0x0f, down);
 		return;
 	}
 	if(b < 0)
