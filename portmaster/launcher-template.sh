@@ -31,7 +31,9 @@ mkdir -p "$CONFDIR"
 cd "$GAMEDIR" || exit 1
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
-runtime="openbgi_1.0.0"
+# the runtime image this port mounts; keep it in step with the release it was
+# written against, or override OPENBGI_RUNTIME when testing another build
+runtime="${OPENBGI_RUNTIME:-openbgi_1.0.2}"
 if [ ! -f "$controlfolder/libs/${runtime}.squashfs" ]; then
   if [ ! -f "$controlfolder/harbourmaster" ]; then
     pm_message "This port needs the $runtime runtime. Install it with the latest PortMaster."

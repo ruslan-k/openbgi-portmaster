@@ -29,18 +29,23 @@ It is not a port of any particular game and ships no game data.
 
 **Through PortMaster.** A port that needs this runtime declares it as
 `openbgi_<version>`; PortMaster fetches the matching `openbgi_<version>.squashfs`
-from the release assets into `PortMaster/libs/`. Nothing else to do.
+from the release assets into `PortMaster/libs/`. This works once the runtime is
+listed in the PortMaster catalogue; until then use the manual route below.
 
 **By hand.** Copy the `.squashfs` into `PortMaster/libs/`, check it with
 `sha256sum -c openbgi_<version>.squashfs.sha256`, and mount it where the port's
 launcher expects it:
 
     mkdir -p ~/openbgi
-    mount PortMaster/libs/openbgi_1.0.0.squashfs ~/openbgi    # needs a loop mount
+    mount PortMaster/libs/openbgi_1.0.2.squashfs ~/openbgi    # needs a loop mount
     ~/openbgi/openbgi /path/to/game
 
 The runtime needs no root at install time, no firmware change and no system
 library edits; the mount is a loop mount of a file you own.
+
+The engine talks to X11. On a Wayland session it runs through Xwayland, which
+most PortMaster images start on demand; a session without Xwayland will not
+open a window.
 
 ## Add a game
 
@@ -101,7 +106,7 @@ small — set these in `game.env` for the games that need it:
 | `BGI_FONT_GOTHIC` / `BGI_FONT_MINCHO` | font files to use instead of the built-in ones |
 | `BGI_FULLSCREEN` / `BGI_FS_SMOOTH` | fill the panel, keep the aspect ratio |
 
-A line never leaves its box: when the last line would fall outside the text
+A line stays inside its box in the tested configuration: when the last line would fall outside the text
 area the engine scrolls the text layer the way the original does.
 
 Unset variables mean upstream behaviour, which is what a game was written for.
@@ -140,7 +145,7 @@ been tested. That list is "confirmed", not "the only".
 
 ## Building
 
-    scripts/build-runtime.sh 1.0.0
+    scripts/build-runtime.sh 1.0.2
 
 Pinned container (`debian:12`, glibc 2.36), refuses a binary that needs a
 newer glibc, writes `dist/openbgi_<version>.squashfs` and `SHA256SUMS`. CI runs

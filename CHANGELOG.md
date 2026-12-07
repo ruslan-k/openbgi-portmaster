@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.0.3
+
+- the launcher template mounts the runtime version it was written against and
+  accepts `OPENBGI_RUNTIME` to point at another build, instead of pinning the
+  name of the first release
+- README: manual installation is the documented route until the runtime is
+  listed in the PortMaster catalogue; added the Xwayland requirement, the note
+  that the pointer is driven by the pad, and the real behaviour of a right click
+- README controls: a right click inside the text window advances the dialogue,
+  a right click elsewhere opens the game's menu; the dialogue history lives in
+  that menu and scrolls with Up and Down. The previous table credited L1 / R1
+  with paging the history, which no title has been seen to do
+- CI rejects game data by file type (`*.arc`, `*.gdb`, `*.bp`, `*.wav`,
+  `*.ogg`, `*.mp3`) instead of matching the title of the reference workload,
+  which had put that title into a public file
+
+Documentation and packaging only: the engine binary is unchanged from 1.0.2.
+
 ## 1.0.2
 
 - a wheel step is delivered through the engine's key handlers (`key_down` /

@@ -60,7 +60,7 @@ all been tested. Treat the list above as "confirmed", not as "the only".
 
 ## Building
 
-    scripts/build-runtime.sh 1.0.0
+    scripts/build-runtime.sh 1.0.2
 
 Runs in a pinned container (`debian:12`, glibc 2.36), refuses a binary that
 needs a newer glibc, and writes `dist/openbgi_<version>.squashfs` plus
