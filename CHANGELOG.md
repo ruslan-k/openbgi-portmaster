@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2
+
+- a wheel step is delivered through the engine's key handlers (`key_down` /
+  `key_up` with the wheel keys `0x0e` / `0x0f`) instead of only setting the
+  key state: before, the handler nobody registers was called and `OS_KeyState`
+  was updated, so a game polling key presses never saw the wheel at all
+- `SetKey` stays as well, so a game reading `OS_KeyState` directly still sees
+  the wheel as held for the length of the event
+
+No title has been observed opening its dialogue history on the wheel yet; the
+delivery path is fixed, the games' own bindings are not.
 ## 1.0.1
 
 Fixes from an independent review of 1.0.0, plus one root cause found while
