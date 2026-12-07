@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2
+
+- `BGI_FONT_BMP_MAX` values below 8 are ignored instead of bypassing the
+  bitmap-height fit rule
+- the documentation says the ceiling can also affect menus and choice lists, not
+  only the dialogue history
+
 ## 1.1.1
 
 - the ceiling from 1.1.0 applies only to blocks of bitmap text (a destination at

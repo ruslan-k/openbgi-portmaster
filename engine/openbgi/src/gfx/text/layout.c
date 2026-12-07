@@ -119,7 +119,7 @@ int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str, 
 			 * sized for its glyph and must keep it. */
 			const char* e = getenv("BGI_FONT_BMP_MAX");
 			int env = e ? atoi(e) : 0;
-			if(env > 0 && env < cap)
+			if(env >= 8 && env < cap) /* below 8 the request is unusable, keep the fit rule */
 				cap = env;
 		}
 		if(haveFi && fi.size > cap && cap >= 8 &&
