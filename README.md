@@ -139,7 +139,10 @@ been tested. That list is "confirmed", not "the only".
 
 Pinned container (`debian:12`, glibc 2.36), refuses a binary that needs a
 newer glibc, writes `dist/openbgi_<version>.squashfs` and `SHA256SUMS`. CI runs
-the same script, so a tagged build and a local one match.
+the same script, so a build from the same commit yields the same binary; the
+image itself is not byte-identical across machines (mksquashfs records the
+files' timestamps and owner), so compare `openbgi` inside it rather than the
+`.squashfs` hash.
 
 Engine tree and its provenance: `engine-port/README.md`.
 
