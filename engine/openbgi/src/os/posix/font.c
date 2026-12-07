@@ -484,17 +484,17 @@ int OS_FontAddMemory(const void* data, uint32_t size)
  * of 0, when no font file can be found or FreeType cannot load it. */
 OsFont_t* OS_FontOpen(const char* face, int height, int width, int bold, int italic)
 {
-	/* BGI_FONT_BOLD: force the synthetic emboldening.  The game asks for a
-	 * regular face, and this panel's whole frame is halved on the way out, so
-	 * a regular weight reads thin. */
-	static int forceBold = -1;
-	if(forceBold < 0)
+	/* BGI_FONT_BOLD: 1 forces the synthetic emboldening, 0 strips the one the
+	 * game asks for, unset leaves the game's own choice alone.  A game that
+	 * marks its dialogue bold would otherwise be emboldened on every frame. */
+	static int boldMode = -2;
+	if(boldMode == -2)
 	{
 		const char* e = getenv("BGI_FONT_BOLD");
-		forceBold = (e && *e && *e != '0') ? 1 : 0;
+		boldMode = (e && *e) ? ((*e == '0') ? 0 : 1) : -1;
 	}
-	if(forceBold)
-		bold = 1;
+	if(boldMode >= 0)
+		bold = boldMode;
 	char path[1024];
 	int index = 0;
 	OsFont_t* f;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `BGI_LINE_PITCH` accepts 50..200 now: above 100 it opens the line spacing up,
+  which a game whose own line height leaves glyphs touching needs; a dialogue
+  body of 15 px with a 2 px gap reads as one block.
+
 - documentation: `BGI_FONT_BMP_MAX` also governs how wide a wrapped line turns
   out, because the game wraps by its own metrics and then clips to the bitmap.
   Too high a ceiling loses the tail of every long record; the tested title needs

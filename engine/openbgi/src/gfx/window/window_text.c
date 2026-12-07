@@ -290,16 +290,16 @@ int Window_LineAdvance(Window_t* w) // from one line to the next: the font size 
 {
 	int sp = Window_SpacingPixels(w);
 	int adv = Window_GetFontSize(w) + sp;
-	/* BGI_LINE_PITCH: on a small panel the enlarged cell leaves room for fewer
-	 * lines than the script expects and the last line is cut by the text area.
-	 * Tightening the gap fits more lines without shrinking the glyphs. */
+	/* BGI_LINE_PITCH: percentage of the normal line advance, 50..200.  Below
+	 * 100 it fits more lines than the script expects into the text area; above
+	 * 100 it opens the lines up when the enlarged cell leaves them touching. */
 	{
 		static int pct = -1;
 		if(pct < 0)
 		{
 			const char* e = getenv("BGI_LINE_PITCH");
 			pct = e ? atoi(e) : 100;
-			if(pct < 50 || pct > 100)
+			if(pct < 50 || pct > 200)
 				pct = 100;
 		}
 		if(pct != 100)
