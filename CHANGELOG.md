@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.1
+
+Fixes from an independent review of 1.0.0, plus one root cause found while
+chasing the dialogue history.
+
+- the text layer is scrolled only for a glyph that is about to be drawn, so
+  text still waiting its reveal delay no longer shifts under the reader
+- a synthetic right click sends `Button3` instead of `Button1`
+- the wheel feeds the engine's own wheel keys (`0x0e` / `0x0f`) as well as the
+  platform handler; before, only a handler nobody registers was called, so no
+  wheel step ever reached a game
+- `BGI_WHEEL_UP_VK` / `BGI_WHEEL_DOWN_VK`: a pad button can stand in for the
+  wheel
+- the launcher stops when the runtime cannot be mounted instead of starting a
+  game without an engine
+- the launcher passes `OPENBGI_OPTS` to the engine and accepts a plain
+  `.gptk` as well as the per-analog-sticks variants
+- CI publishes the per-file `.sha256` next to `SHA256SUMS`
+
+Still open, unchanged by this release: the dialogue history has not been
+observed opening on a real title (see `COMPATIBILITY.md`).
+
 ## 1.0.0
 
 First release of the runtime as a PortMaster package.
