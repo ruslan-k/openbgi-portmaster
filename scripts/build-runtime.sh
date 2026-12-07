@@ -88,7 +88,8 @@ mksquashfs "$stage" "$dist/openbgi_${version}.squashfs" \
   -noappend -comp zstd -b 262144 -no-progress >/dev/null
 ( cd "$dist" && sha256sum "openbgi_${version}.squashfs" > "openbgi_${version}.squashfs.sha256" )
 tar -czf "$dist/openbgi_${version}_runtimes.tar.gz" -C "$dist/runtimes" "openbgi_${version}"
-( cd "$dist" && sha256sum ./*.squashfs ./*_runtimes.tar.gz "$rt/openbgi.aarch64" "$rt/openbgi.txt" > SHA256SUMS )
+( cd "$dist" && sha256sum ./*.squashfs ./*_runtimes.tar.gz \
+    "runtimes/openbgi_${version}/openbgi.aarch64" "runtimes/openbgi_${version}/openbgi.txt" > SHA256SUMS )
 
 echo "== done"
 ls -l "$dist"

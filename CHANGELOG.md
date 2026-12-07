@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.5
+
+- `SHA256SUMS` lists the runtime binary and the descriptor with paths relative
+  to `dist/`, so `sha256sum -c` works from the unpacked release; 1.0.4 wrote
+  the absolute build path there and those two lines could not be checked
+
+The engine binary is unchanged from 1.0.2.
+
 ## 1.0.4
 
 - the build emits the runtime in the layout PortMaster sources from launchers:
