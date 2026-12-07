@@ -16,6 +16,11 @@
   `*.ogg`, `*.mp3`) instead of matching the title of the reference workload,
   which had put that title into a public file
 
+Known limitation, recorded in COMPATIBILITY.md: in the reference workload the
+newest record is partly outside the history panel when it opens, and the panel's
+own down control closes the history at that boundary instead of scrolling, so the
+last record cannot be read in full there.
+
 Documentation and packaging only: the engine binary is unchanged from 1.0.2.
 
 ## 1.0.2
