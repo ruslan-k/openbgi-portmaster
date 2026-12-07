@@ -1,0 +1,16 @@
+#!/bin/bash
+#
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# PortMaster runtime descriptor for OpenBGI. Sourced by a port launcher after
+# control.txt, the same way the other runtimes under PortMaster/runtimes are:
+#
+#   source $controlfolder/runtimes/openbgi_@VERSION@/openbgi.txt
+#
+# It exports the paths the launcher runs; nothing here is game specific.
+
+export OPENBGI_VERSION="@VERSION@"
+export RUNTIME_DIR="$controlfolder/runtimes/openbgi_$OPENBGI_VERSION"
+export OPENBGI_GPTK="openbgi.$DEVICE_ARCH"
+export OPENBGI_BINARY="$RUNTIME_DIR/openbgi.$DEVICE_ARCH"
+export OPENBGI_RUN="env LD_LIBRARY_PATH=$RUNTIME_DIR/libs.$DEVICE_ARCH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} $RUNTIME_DIR/openbgi.$DEVICE_ARCH"

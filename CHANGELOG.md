@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.4
+
+- the build emits the runtime in the layout PortMaster sources from launchers:
+  `runtimes/openbgi_<version>/openbgi.aarch64` with an `openbgi.txt` descriptor
+  exporting `OPENBGI_BINARY`, `OPENBGI_GPTK` and `OPENBGI_RUN`, the same shape as
+  the other runtimes under `PortMaster/runtimes`
+- the launcher sources that descriptor when it is installed and only falls back
+  to mounting the `libs/*.squashfs` image of earlier releases, so both installs
+  keep working
+- `SHA256SUMS` now also covers the runtime binary and the descriptor
+
+The engine binary is unchanged from 1.0.2.
+
 ## 1.0.3
 
 - the launcher template mounts the runtime version it was written against and

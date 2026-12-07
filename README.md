@@ -32,6 +32,12 @@ It is not a port of any particular game and ships no game data.
 from the release assets into `PortMaster/libs/`. This works once the runtime is
 listed in the PortMaster catalogue; until then use the manual route below.
 
+**As a PortMaster runtime.** Unpack `runtimes/openbgi_<version>/` from the
+release into `PortMaster/runtimes/`, so the launcher finds
+`PortMaster/runtimes/openbgi_<version>/openbgi.txt`. That descriptor is the same
+shape as the other runtimes and exports `OPENBGI_BINARY`, `OPENBGI_GPTK` and
+`OPENBGI_RUN`.
+
 **By hand.** Copy the `.squashfs` into `PortMaster/libs/`, check it with
 `sha256sum -c openbgi_<version>.squashfs.sha256`, and mount it where the port's
 launcher expects it:

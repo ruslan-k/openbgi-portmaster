@@ -31,25 +31,34 @@ mkdir -p "$CONFDIR"
 cd "$GAMEDIR" || exit 1
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
-# the runtime image this port mounts; keep it in step with the release it was
-# written against, or override OPENBGI_RUNTIME when testing another build
-runtime="${OPENBGI_RUNTIME:-openbgi_1.0.2}"
-if [ ! -f "$controlfolder/libs/${runtime}.squashfs" ]; then
-  if [ ! -f "$controlfolder/harbourmaster" ]; then
-    pm_message "This port needs the $runtime runtime. Install it with the latest PortMaster."
+# the runtime lives under PortMaster/runtimes/ as PortMaster expects; images
+# from earlier releases sit in libs/ and are mounted instead
+runtime="${OPENBGI_RUNTIME:-openbgi_1.0.3}"
+obgi_bin=""
+mounted=""
+if [ -f "$controlfolder/runtimes/${runtime}/openbgi.txt" ]; then
+  . "$controlfolder/runtimes/${runtime}/openbgi.txt"
+  obgi_bin="$OPENBGI_BINARY"
+else
+  if [ ! -f "$controlfolder/libs/${runtime}.squashfs" ]; then
+    if [ ! -f "$controlfolder/harbourmaster" ]; then
+      pm_message "This port needs the $runtime runtime. Install it with the latest PortMaster."
+      sleep 5
+      exit 1
+    fi
+    $ESUDO $controlfolder/harbourmaster --quiet --no-check runtime_check "${runtime}.squashfs"
+  fi
+
+  obgi_dir="$HOME/openbgi"
+  $ESUDO mkdir -p "$obgi_dir"
+  $ESUDO umount "$obgi_dir" 2>/dev/null || true
+  if ! $ESUDO mount "$controlfolder/libs/${runtime}.squashfs" "$obgi_dir"; then
+    pm_message "Could not mount ${runtime}.squashfs. Reinstall the runtime with PortMaster."
     sleep 5
     exit 1
   fi
-  $ESUDO $controlfolder/harbourmaster --quiet --no-check runtime_check "${runtime}.squashfs"
-fi
-
-obgi_dir="$HOME/openbgi"
-$ESUDO mkdir -p "$obgi_dir"
-$ESUDO umount "$obgi_dir" 2>/dev/null || true
-if ! $ESUDO mount "$controlfolder/libs/${runtime}.squashfs" "$obgi_dir"; then
-  pm_message "Could not mount ${runtime}.squashfs. Reinstall the runtime with PortMaster."
-  sleep 5
-  exit 1
+  mounted=1
+  obgi_bin="$obgi_dir/openbgi"
 fi
 
 export XDG_DATA_HOME="$CONFDIR"
@@ -65,11 +74,11 @@ bind_directories ~/.local/share/openbgi "$CONFDIR/openbgi"
 gptk="./$PORTNAME.gptk"
 [ -f "$gptk.$ANALOGSTICKS" ] && gptk="$gptk.$ANALOGSTICKS"
 $GPTOKEYB "$PORTNAME" -c "$gptk" &
-pm_platform_helper "$obgi_dir/openbgi"
+pm_platform_helper "$obgi_bin"
 
-"$obgi_dir/openbgi" $OPENBGI_OPTS "$GAMEDIR/gamedata"
+"$obgi_bin" $OPENBGI_OPTS "$GAMEDIR/gamedata"
 
-if [[ "$PM_CAN_MOUNT" != "N" ]]; then
+if [ -n "$mounted" ] && [ "$PM_CAN_MOUNT" != "N" ]; then
   $ESUDO umount "$obgi_dir"
 fi
 

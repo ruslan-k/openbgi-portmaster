@@ -6,6 +6,7 @@
 # Output in dist/:
 #   openbgi_<version>.squashfs   the runtime PortMaster installs into libs/
 #   openbgi_<version>.squashfs.sha256
+#   runtimes/openbgi_<version>/   the folder PortMaster sources from launchers
 #   SHA256SUMS
 #
 # The build runs in a container so the result does not depend on the host:
@@ -68,11 +69,24 @@ install -m 0644 "$root/portmaster/openbgi.gptk" "$stage/openbgi.gptk"
 install -m 0644 "$root/portmaster/game.env.example" "$stage/game.env.example"
 install -m 0644 "$root/portmaster/README.md" "$stage/README.md"
 
+echo "== staging the PortMaster runtime folder"
+rt="$dist/runtimes/openbgi_${version}"
+mkdir -p "$rt/libs.aarch64"
+install -m 0755 "$bin" "$rt/openbgi.aarch64"
+sed "s/@VERSION@/${version}/g" "$root/portmaster/openbgi.txt" > "$rt/openbgi.txt"
+chmod 0644 "$rt/openbgi.txt"
+cat > "$rt/libs.aarch64/README" <<'EOF'
+Shared libraries this runtime needs but the device may not have go here.
+The engine links against the host's libX11, libfreetype, libfontconfig,
+libasound and libvorbisfile; a device that ships all of them needs nothing
+in this directory.
+EOF
+
 echo "== packing squashfs"
 mksquashfs "$stage" "$dist/openbgi_${version}.squashfs" \
   -noappend -comp zstd -b 262144 -no-progress >/dev/null
 ( cd "$dist" && sha256sum "openbgi_${version}.squashfs" > "openbgi_${version}.squashfs.sha256" )
-( cd "$dist" && sha256sum ./*.squashfs > SHA256SUMS )
+( cd "$dist" && sha256sum ./*.squashfs "$rt/openbgi.aarch64" "$rt/openbgi.txt" > SHA256SUMS )
 
 echo "== done"
 ls -l "$dist"
