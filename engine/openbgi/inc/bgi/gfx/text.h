@@ -240,6 +240,8 @@ int Text_LayoutV(Bmp_t* text, int* outRectCount, Rect_t* rects, int* outLines, i
 	const Rect_t* area, const char* str, int parseTags, const char* tags, int font,
 	int proportional, int hang, int swing, int spacing, uint32_t colour,
 	uint32_t rubyColour, const int32_t style[5], int effect, int level);
+// turn the BGI_FONT_BMP_MAX ceiling on for the next Text_DrawToBitmap call
+void Text_SetBmpCap(int on);
 // the horizontal layout into a whole bitmap ("91 9C" / "91 9D" / "92 9C")
 int Text_DrawToBitmap(Bmp_t* dst, int* outLines, int x, int y, const char* str, int parseTags,
 	const char* tags, int font, int proportional, int hang, int swing, int spacing,

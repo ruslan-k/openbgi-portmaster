@@ -40,6 +40,7 @@ unset otherwise:
 |---|---|
 | `BGI_FONT_LOGICAL` | percent added to the size every script asks for (e.g. `200`) |
 | `BGI_FONT_MAX_SIZE` | ceiling in engine pixels for the largest script class (speaker names) |
+| `BGI_FONT_BMP_MAX` | ceiling in engine pixels for text a game lays out into its own bitmap (dialogue history, some menus); `0` disables it |
 | `BGI_LINE_PITCH` | percent of the line advance (50–100); lower fits more lines per page |
 | `BGI_AA_LEVEL` | glyph supersampling: `-1` 1×, `0` 2×, `1` 4×, `2` 8× |
 | `BGI_FONT_GOTHIC` / `BGI_FONT_MINCHO` | font files to use instead of the built-in ones |

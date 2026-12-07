@@ -254,8 +254,12 @@ int BmpOp_DrawText(int bmp, int32_t* outLines, int x, int y, const char* str, in
 		return (int)0x80000004;
 	r = BmpOp_FontOpen(&handle, fontNo, size, widthPct, bold);
 	if(r == 0)
+	{
+		Text_SetBmpCap(1);
 		Text_DrawToBitmap(&d, outLines, x, y, str, parseTags, tags, handle, prop, hang, 0, spacing, colour,
 			rubyColour, style, 0, 0);
+		Text_SetBmpCap(0);
+	}
 	return r;
 }
 

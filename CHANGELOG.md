@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0
+
+- `BGI_FONT_BMP_MAX`: caps the size of text a game lays out into a bitmap of its
+  own (`Text_DrawToBitmap`, i.e. dialogue history and some menus). Those screens
+  reserve a line box themselves; a cell taller than that box is covered by the
+  next thing the game draws, which shows up as lines reduced to a thin sliver.
+  The knob is applied only on that path — windowed dialogue text is unchanged —
+  and `0` restores the previous behaviour.
+- the trace helpers used to isolate the defect were removed again
+
 ## 1.0.7
 
 - the package carries `example-game/`, a filled-in port folder (launcher, `.gptk`,
