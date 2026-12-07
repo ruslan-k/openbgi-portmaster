@@ -30,10 +30,15 @@ overlap and no text lost.
 
 ## Known limits
 
-- **Dialogue history** has not been verified on a real title: the upstream
-  contract is that the mouse wheel opens it, the engine delivers the wheel
-  event, and the reference title does not react to it. Treat the history
-  panel as unverified until a title with a reachable backlog is tested.
+- **Dialogue history** is implemented by the game's own script, not by the
+  runtime. On the reference title it opens from the in-game system menu (a
+  right click outside the text window brings the menu up), wraps long lines at
+  the panel width, and scrolls up to the first record. Two things could not be
+  confirmed: the newest record is partly outside the panel when the history
+  opens, and the panel's own down control closes the history at that boundary
+  instead of scrolling, so full readability of the last record is unverified.
+  The runtime's wheel and click delivery reaches the engine (verified in the
+  engine log); whether a given game binds the history to it is up to the game.
 - **Speaker names** are capped by the bitmap the game reserves for them (46 px
   in a 1280×960 frame). They stay readable but smaller than the body text.
 - **Movies** are disabled in the release build.
