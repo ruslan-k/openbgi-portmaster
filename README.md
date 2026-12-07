@@ -1,174 +1,154 @@
-# OpenBGI
+# OpenBGI Runtime for PortMaster
 
-**OpenBGI v1.0**
+Native Ethornell / Buriko General Interpreter runtime for ARM64 Linux
+handhelds and PortMaster.
 
-OpenBGI is an open-source reimplementation, in C99, of Ethornell's
-"Buriko General Interpreter" (BGI), the visual-novel engine.  It is
-reverse-engineered function by function from the `tayutama.exe` build
-(ver 1.69, build 444.2, with the "Wave Master" sound library) and
-extended to run the scripts of the engine's other builds, from ver 1.58
-to ver 1.669 (`docs/dev/versions.md`).  Every function keeps the original's
-results for the same inputs, including its result codes and quirks.  The
-Windows specifics sit behind an OS layer (`src/host/os.h`) with a Win32
-back end, a Linux back end (X11, FreeType, ALSA; it also builds for Haiku,
-on Xlibe and the Media Kit, for macOS, on AppKit, Metal and AudioToolbox, and -
-for now without a display - for Android) and a WebAssembly back end (a
-canvas, the game's files over a websocket; `docs/dev/wasm.md`).
+BGI (Buriko General Interpreter, by Ethornell) is the engine behind a long list
+of Japanese visual novels. This project packages the open-source OpenBGI
+reimplementation as a **runtime**: one shared binary that runs compatible games
+natively on ARM64 handhelds — no Wine, no Box86/Box64, no x86 emulation — with
+a handheld layer that makes text readable and clickable on small screens.
 
-* Website: [OpenBGI.net](https://openbgi.net)
-* Discord: <https://discord.gg/3zFTJWUNt7>
-* Issues: <https://github.com/Cytlan/openbgi/issues>
+It is not a port of any particular game and ships no game data.
 
-**OpenBGI is a work in progress.**  Expect bugs and missing pieces;
-please report bugs and issues on the
-[issue tracker](https://github.com/Cytlan/openbgi/issues) or in our
-[Discord](https://discord.gg/3zFTJWUNt7).
+## What you get
 
-**OpenBGI is not a Visual Novel development platform.**  If you wish to
-develop a VN on the Ethornell/BGI platform, then you must contact Buriko
-Co., Ltd.
+- `openbgi_<version>.squashfs` — the runtime, installed by PortMaster into its
+  `libs/` folder.
+- A launcher template, a pad mapping and a configuration example for building
+  a port of a game you own.
 
-## The API, and what stays stable
+## Requirements
 
-v1.0 separates the engine into a **core**, which runs the games, and a
-public **API** through which a program drives it (`include/openbgi.h`).
-The program hands the core its files, its input and a clock, and takes
-the picture and the sound. OpenBGI's own program, its libretro core and
-its browser build all use the core this way, and it is the way to embed
-the engine in another program or to bring it to another system.
+- ARM64 Linux device with a working X11 or Wayland display, 500 MB RAM,
+  glibc 2.34 or newer.
+- PortMaster (for the automatic install) or a shell for the manual one.
+- The game's own files — bought and extracted by you.
 
-- **The API is stable.** Anything that uses the v1.0 API keeps working
-  with newer versions of OpenBGI within major version 1 of the API
-  (`OPENBGI_API_MAJOR`). The core may change behind it; within that
-  major version the API only grows and will not break.
-- **The core is not.** Everything behind the API may change in any
-  version, breaking changes included. Code that touches the core's
-  internals gets no guarantee of stability.
-- **Forks of v0.1.** v0.1 had no API, and v1.0 rebuilt the engine's
-  internals to make one. A fork of v0.1 may not be compatible with v1.0
-  and cannot be expected to migrate to it cleanly.
+## Install
 
-Technical details: [docs/dev/embedding.md](docs/dev/embedding.md).
+**Through PortMaster.** A port that needs this runtime declares it as
+`openbgi_<version>`; PortMaster fetches the matching `openbgi_<version>.squashfs`
+from the release assets into `PortMaster/libs/`. Nothing else to do.
 
-## Games
+**By hand.** Copy the `.squashfs` into `PortMaster/libs/`, check it with
+`sha256sum -c openbgi_<version>.squashfs.sha256`, and mount it where the port's
+launcher expects it:
 
-The games we have been working on, with the engine build each one needs
-(`docs/dev/versions.md` has the details of the builds):
+    mkdir -p ~/openbgi
+    mount PortMaster/libs/openbgi_1.0.0.squashfs ~/openbgi    # needs a loop mount
+    ~/openbgi/openbgi /path/to/game
 
-| Game | Product name | Engine version | Status |
-|---|---|---|---|
-| Nursery Rhyme (trial) | `NurseryRhymeTrial` | 1.58 | Very playable |
-| Nursery Rhyme | `NurseryRhyme` | 1.64 | Very playable |
-| Itsuka, Todoku, Ano Sora ni. | `ItsukaTodokuAnoSorani` | 1.66 | Very playable |
-| Tayutama -Kiss on my Deity- (trial; the reference build) | `Tayutama` | 1.69 build 444 | Very playable |
-| Tayutama -Kiss on my Deity- | `Tayutama` | 1.69 build 451 | Very playable |
-| D.C. \~Da Capo\~ (English edition) | `DCENG` | 1.69 build 461 | Very playable |
-| Tayutama -It's happy days- | `TayutamaHD` | 1.69 build 472 | Very playable |
-| Kira Kira Curtain Call (English edition) | `KiraKiraCurtainCallENG` | 1.492 | Mostly playable |
-| Prism Rhythm | `PrismRhythm` | 1.494 | Very playable |
-| Diamic Days | `DiamicDays` | 1.529 | Very playable |
-| Gakuou -THE ROYAL SEVEN STARS- | `Gackoh` | 1.535 | Very playable |
-| Gakuou -It's Heartful Days!!- | `Gackoh_HD` | 1.547 | Very playable |
-| Hanairo Heptagram | `HanairoHeptagram` | 1.553 | Very playable |
-| Magical Charming! | `MagicalCharming!` | 1.573 | Very playable |
-| Green Green Overdrive Edition | `GreenGreen` | 1.584 | Playable, some very minor visual glitches |
-| Sekai to Sekai no Mannaka de | `SekaiToSekaiNoMannakaDe` | 1.588 | Very playable |
-| Unmei Senjou no Phi | `UnmeisenjouNoPhi` | 1.599 | Very playable |
-| Kodomo no Asobi | `KodomoNoAsobi` | 1.616 | Very playable |
-| Sen no Hatou, Tsukisome no Kouki (trial) | `SenNoHatouTsukisomeNoKouki` | 1.636 | Testing in progress |
-| Tayutama 2 -After Stories- | `Tayutama2AS` | 1.640 | Very playable |
-| Wakabairo no Quartet | `WakabaironoQuartet` | 1.653 | Very playable |
-| Nekotsuku, Sakura. | `NekoTsukuSakura` | 1.654 | Mostly playable |
-| Madohi Shiroki no Kamikakushi | `MadoiShirokinoKamikakushi` | 1.659 | Very playable |
-| Yumahorome | `Yumahorome` | 1.662 | Very playable |
-| Arcana Alchemia | `ArcanaAlchemia` | 1.667 | Very playable |
-| Haruka Ao no Hanayome ni | `HarukaAonoHanayomeni` | 1.669 | Very playable |
+The runtime needs no root at install time, no firmware change and no system
+library edits; the mount is a loop mount of a file you own.
 
-### Definitions
+## Add a game
 
-* Verified - Extensive test against all aspects of the game; Visuals, paths, choices, saving, loading, system settings, and a complete 1:1 verification against executed bytecode. Visuals are indistinguishable from the original release.
-* Very playable - No noticeable glitches were encountered during gameplay. Skipping, saving, reloading, sound, cutscenes and choices all work as expected through extended gameplay. Not comprehensively tested, but confidently playable from start to finish.
-* Mostly playable - Same as very playable, but more limited gameplay testing.
-* Playable - Some visual glitches noticed, or incomplete gameplay testing.
-* Somewhat playable - Incomplete gameplay testing. Obvious glitches noticed. May crash.
-* Boots - Title screen reached, but will crash in-game. Gameplay testing impossible.
-* Testing in progress - Runs basic boot routine, but nothing more is known at this time.
+1. Copy the game folder (the one with `system.arc`, `sysprg.arc`, …) into
+   `<port folder>/gamedata/`.
+2. Copy `launcher-template.sh` from the runtime to `<port folder>/<name>.sh`
+   and set `GAMEDIR` and `PORTNAME`.
+3. Copy `openbgi.gptk` to `<port folder>/<name>.gptk`.
+4. Optional: copy `game.env.example` to `<port folder>/game.env` and tune the
+   text for the device.
 
-### Testing scope
+Directory layout of such a port:
 
-Apart from the trial of Sen no Hatou, Tsukisome no Kouki (August), whose
-build is surveyed but not yet playable, Fortune Arterial (August),
-which boots (`--no-disc-check`), and Yoake mae yori Ruri iro na
-(August, 1.658.2 on the 1.659 profile), whose prologue plays, only Lump
-of Sugar games have been tested so far.  We are interested in testing other BGI-based games: if you have one, tell us how it goes in
-our [Discord](https://discord.gg/3zFTJWUNt7).
+    openbgi-example/
+      openbgi-example.sh     launcher (from launcher-template.sh)
+      openbgi-example.gptk   pad mapping
+      game.env               optional settings
+      gamedata/              the game, added by the user
+      conf/                  saves and settings, created on first run
 
-Testing happens on a case-by-case basis, and to exercise newly implemented opcodes and subsystems. There is currently no extensive testkit against individual games, except booting up a game and actually playing it.
+The engine picks its BGI profile from the game itself, so different games can
+share one runtime.
 
-## Getting OpenBGI
+## Controls
 
-Download a release for Windows, Linux, macOS or Haiku from
-<https://github.com/Cytlan/openbgi/releases>, then follow
-[docs/manual/install.md](docs/manual/install.md).
+The pad acts as a pointer, because BGI games are mouse driven:
 
-To build it yourself on Linux:
+| Button | Action |
+|---|---|
+| left stick / D-pad | move the pointer |
+| A | left click — advance the dialogue |
+| B | right click — dialogue history, menus |
+| X | Enter |
+| Y | Escape |
+| L1 / R1 | previous / next page of the history |
+| Start | Escape |
+| Select | quit |
 
-    make
-    bin/linux/openbgi-x86_64 /path/to/game
+Mappings live in the `.gptk` file of the port; edit it freely.
 
-Every other system, the dependencies and the options are in
-[docs/dev/building.md](docs/dev/building.md).
+## Small-screen text
 
-## Documentation
+The engine draws the game at the resolution it was made for and the platform
+layer scales that to the panel. On a 640×480 screen the dialogue is then too
+small — set these in `game.env` for the games that need it:
 
-| For | Start at | Covers |
-|---|---|---|
-| Players | [docs/manual/](docs/manual/README.md) | Installing, adding games, controls, where files are kept, the command line, getting help |
-| Modders and translators | [docs/modding/](docs/modding/README.md) | Extracting and rebuilding a game's files, the scripts, patches, OpenBGI's text features |
-| Developers | [docs/dev/](docs/dev/README.md) | Architecture, building, file formats, the virtual machine, embedding the core |
+| Variable | Effect |
+|---|---|
+| `BGI_FONT_LOGICAL` | percent added to every requested font size (e.g. `200`) |
+| `BGI_FONT_MAX_SIZE` | cap in engine pixels for the largest class (speaker names) |
+| `BGI_LINE_PITCH` | line advance in percent, 50–100; lower fits more lines |
+| `BGI_AA_LEVEL` | glyph supersampling: `-1` 1×, `0` 2×, `1` 4×, `2` 8× |
+| `BGI_FONT_GOTHIC` / `BGI_FONT_MINCHO` | font files to use instead of the built-in ones |
+| `BGI_FULLSCREEN` / `BGI_FS_SMOOTH` | fill the panel, keep the aspect ratio |
 
-To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and
-[CONVENTIONS.md](CONVENTIONS.md).
+A line never leaves its box: when the last line would fall outside the text
+area the engine scrolls the text layer the way the original does.
 
-## Special Thanks and Honourable Mentions
+Unset variables mean upstream behaviour, which is what a game was written for.
 
-### Special Thanks
+## Saves and settings
 
-* Darios Sawm / Buriko Co., Ltd.
-* [Anonymous]
-* minirop
-* Galladite
-* txt231
-* Wenni
-* 56se
-* makoroviz
-* Funix
+Per port, in `<port folder>/conf/` (`XDG_DATA_HOME` is redirected there; the
+launcher binds `~/.local/share/openbgi` to it). Removing or updating the
+runtime does not touch that folder — delete the port folder to remove the saves
+too.
 
-### Honourable Mentions
+## Update and remove
 
-* The BGI tools of the community:
-  * [GARbro](https://github.com/morkt/GARbro) (morkt)
-  * [arc_unpacker](https://github.com/vn-tools/arc_unpacker) (vn-tools)
-  * [EthornellTools](https://github.com/arcusmaximus/EthornellTools)
-    (arcusmaximus)
-  * [VNTranslationTools](https://github.com/arcusmaximus/VNTranslationTools)
-    (arcusmaximus)
-  * [Bgi_tools](https://github.com/mchubby/Bgi_tools) (mchubby)
-  * [engine_bgi](https://github.com/mnakamura1337/engine_bgi)
-    (mnakamura1337)
-  * [ethornell-tools](https://github.com/Jair4x/ethornell-tools) (Jair4x)
-  * [bgi-extractor](https://github.com/mirinnano/bgi-extractor)
-    (mirinnano)
-  * [BGIextractor](https://github.com/myzert/BGIextractor) (myzert)
-* [BGI](https://github.com/txt231/BGI) by txt231
-* [ethornell-rs](https://github.com/xmoezzz/ethornell-rs) (xmoezzz)
-* Operation Bellflower - [Adventures in the Ethornell
-  Engine](https://www.operationbellflower.com/blog/adventures-in-the-ethornell-engine/part-1)
+Replace `PortMaster/libs/openbgi_<new>.squashfs` and point the port launcher at
+the new file name. To remove the runtime, delete the file; game folders, saves
+and settings stay where they are.
 
-## License
+## Troubleshooting
 
-OpenBGI is licensed under the GNU General Public License, version 2
-(GPL-2.0); see `LICENSE`.
+| Symptom | Cause |
+|---|---|
+| `no ipl._bp or system.arc here` | the launcher is not in the game folder — check `GAMEDIR` |
+| black screen, then back to the menu | the display could not be opened; see `log.txt` in the port folder |
+| text unreadable, built-in face | `BGI_FONT_GOTHIC` points to a missing file; leave it unset |
+| pointer does not move | gptokeyb is not running or the `.gptk` file is missing |
+| `engine profile … selected` then nothing | the game needs a BGI version the engine does not support yet; see the engine's `docs/dev/versions.md` |
 
-OpenBGI includes 3rd-party code and libraries. Their licenses and
-copyright notices are reproduced in `NOTICES` which is shipped with all builds.
+## Verified on
+
+- R36S (RK3326, Mali-G31, 640×480, ArchR): 60 fps, ~250–380 MB RSS depending
+  on the anti-aliasing level.
+
+Other PortMaster devices are supported in principle — there is no hard-coded
+resolution and the display size is queried at start — but they have not all
+been tested. That list is "confirmed", not "the only".
+
+## Building
+
+    scripts/build-runtime.sh 1.0.0
+
+Pinned container (`debian:12`, glibc 2.36), refuses a binary that needs a
+newer glibc, writes `dist/openbgi_<version>.squashfs` and `SHA256SUMS`. CI runs
+the same script, so a tagged build and a local one match.
+
+Engine tree and its provenance: `engine-port/README.md`.
+
+## Licence
+
+The runtime is GPL-2.0-only (`LICENSE`), the bundled fonts under the SIL Open
+Font License (`NOTICES`, `fonts/OFL-*.txt`). The engine is OpenBGI by Cytlan:
+<https://github.com/Cytlan/openbgi>, <https://openbgi.net>. Its own README and
+history are kept in `engine/openbgi/`.
+
+This runtime is not part of the official PortMaster catalogue unless the
+catalogue lists it.
