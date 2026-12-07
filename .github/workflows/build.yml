@@ -28,9 +28,9 @@ jobs:
         run: |
           set -e
           test -s dist/openbgi_*.squashfs
-          # nothing game specific may ship
-          if strings -a dist/*.squashfs | grep -qiE 'subahibi|subarashiki|wonderful everyday'; then
-            echo "the package mentions a specific game" >&2; exit 1
+          # nothing game specific may ship: no archives or compiled scripts
+          if unsquashfs -l dist/*.squashfs | grep -qiE '\.(arc|gdb|bp|_bp|wav|ogg|mp3)$'; then
+            echo "the package contains game data" >&2; exit 1
           fi
           # no build paths from the runner
           if strings -a dist/*.squashfs | grep -q "/home/runner"; then
