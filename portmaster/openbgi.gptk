@@ -1,0 +1,35 @@
+# OpenBGI Runtime — gptokeyb mapping for mouse-driven BGI games.
+#
+# gptokeyb turns the pad into a pointer plus a few keys:
+#   left stick / dpad   move the pointer
+#   A                   left click (advance the dialogue)
+#   B                   right click (open/close the dialogue history)
+#   X                   Enter
+#   Y                   Escape (menus)
+#   L1 / R1             previous / next page of the history
+#   Start               Escape (system menu of the game)
+#   Select              quit (PortMaster's own hotkey also works)
+#
+# Copy to the port folder as <portname>.gptk (or .gptk.1 / .gptk.2 when the
+# mapping differs with the analog sticks setting) and adjust the keys the game
+# actually uses.
+
+mouse_scale = 1.0
+
+a = mouse_left
+b = mouse_right
+x = enter
+y = esc
+
+up = mouse_up
+down = mouse_down
+left = mouse_left_move
+right = mouse_right_move
+
+l1 = pageup
+r1 = pagedown
+l2 = home
+r2 = end
+
+start = esc
+select = kill

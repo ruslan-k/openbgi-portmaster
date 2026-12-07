@@ -9,3 +9,7 @@ BGIError.txt
 internal/
 __pycache__/
 *.pyc
+
+# runtime build output
+dist/
+build/
