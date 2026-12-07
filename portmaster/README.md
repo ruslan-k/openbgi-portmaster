@@ -81,3 +81,9 @@ BIZ UD (SIL Open Font License), see `fonts/OFL-*.txt`. Upstream:
 
 This runtime is not part of the official PortMaster catalogue unless the
 catalogue lists it.
+
+## Example game folder
+
+`example-game/` is a filled-in port folder — launcher, `.gptk`, `port.json`,
+`gameinfo.xml`, `game.env` — with the game-specific parts marked. Copy it,
+rename the folder and the `.sh`, and drop the user's files into `gamedata/`.

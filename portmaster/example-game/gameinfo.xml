@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./OpenBGI Example.sh</path>
+    <name>OpenBGI Example</name>
+    <desc>Template entry for a BGI-compatible game running on the shared OpenBGI runtime. Replace the name and the description.</desc>
+    <releasedate>20260101T000000</releasedate>
+    <developer>your-name-here</developer>
+    <publisher>your-name-here</publisher>
+    <genre>Visual Novel</genre>
+    <image>./openbgi-example/cover.png</image>
+  </game>
+</gameList>

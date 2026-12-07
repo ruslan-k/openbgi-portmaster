@@ -1,0 +1,40 @@
+{
+  "version": 4,
+  "name": "OpenBGI Example.zip",
+  "items": [
+    "OpenBGI Example.sh",
+    "openbgi-example"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "OpenBGI Example",
+    "porter": [
+      "your-name-here"
+    ],
+    "desc": "Template port folder for a BGI-compatible game running on the shared OpenBGI runtime. Replace this description, the title and the folder name; the launcher and the runtime stay unchanged.",
+    "desc_md": null,
+    "inst": "Put the game files the game needs into gamedata/ and run the port. The runtime is installed once under PortMaster/runtimes/openbgi_<version>/ and is shared by every port that uses it.",
+    "inst_md": null,
+    "genres": [
+      "visualnovel"
+    ],
+    "image": {
+      "screenshot": "screenshot.png",
+      "covers": [
+        "cover.png"
+      ],
+      "thumbnail": null,
+      "video": null
+    },
+    "rtr": true,
+    "exp": false,
+    "runtime": [],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.36"
+  }
+}
