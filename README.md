@@ -72,12 +72,17 @@ The pad acts as a pointer, because BGI games are mouse driven:
 |---|---|
 | left stick / D-pad | move the pointer |
 | A | left click — advance the dialogue |
-| B | right click — dialogue history, menus |
+| B | right click — the game's own menu |
 | X | Enter |
 | Y | Escape |
-| L1 / R1 | previous / next page of the history |
+| L1 / R1 | Page Up / Page Down (the game decides what they do) |
 | Start | Escape |
 | Select | quit |
+
+Right click does what the game says it does. In many BGI titles a right click
+*inside* the text window advances the dialogue, while a right click anywhere
+else brings up the system menu; the dialogue history lives in that menu, and
+once it is open the Up and Down keys scroll it.
 
 Mappings live in the `.gptk` file of the port; edit it freely.
 

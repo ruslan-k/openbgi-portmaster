@@ -3,10 +3,10 @@
 # gptokeyb turns the pad into a pointer plus a few keys:
 #   left stick / dpad   move the pointer
 #   A                   left click (advance the dialogue)
-#   B                   right click (open/close the dialogue history)
+#   B                   right click (the game's own menu)
 #   X                   Enter
 #   Y                   Escape (menus)
-#   L1 / R1             previous / next page of the history
+#   L1 / R1             Page Up / Page Down
 #   Start               Escape (system menu of the game)
 #   Select              quit (PortMaster's own hotkey also works)
 #
