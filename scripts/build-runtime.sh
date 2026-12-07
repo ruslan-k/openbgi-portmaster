@@ -35,7 +35,7 @@ podman run --rm --arch arm64 \
   -v "$root:/src:Z" -w /src/engine/openbgi "$image" bash -ec '
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-      gcc make pkg-config file binutils squashfs-tools \
+      gcc make python3 pkg-config file binutils squashfs-tools \
       libx11-dev libxext-dev libfreetype-dev libasound2-dev \
       libfontconfig1-dev libvorbis-dev >/dev/null
     make -j"$(nproc)"
