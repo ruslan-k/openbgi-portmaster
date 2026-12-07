@@ -45,6 +45,7 @@ jobs:
           path: |
             dist/*.squashfs
             dist/*.squashfs.sha256
+            dist/*_runtimes.tar.gz
             dist/SHA256SUMS
 
   release:
@@ -63,5 +64,6 @@ jobs:
           files: |
             dist/*.squashfs
             dist/*.squashfs.sha256
+            dist/*_runtimes.tar.gz
             dist/SHA256SUMS
           generate_release_notes: true

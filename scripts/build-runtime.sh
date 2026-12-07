@@ -7,6 +7,7 @@
 #   openbgi_<version>.squashfs   the runtime PortMaster installs into libs/
 #   openbgi_<version>.squashfs.sha256
 #   runtimes/openbgi_<version>/   the folder PortMaster sources from launchers
+#   openbgi_<version>_runtimes.tar.gz   that folder, as a release asset
 #   SHA256SUMS
 #
 # The build runs in a container so the result does not depend on the host:
@@ -86,7 +87,8 @@ echo "== packing squashfs"
 mksquashfs "$stage" "$dist/openbgi_${version}.squashfs" \
   -noappend -comp zstd -b 262144 -no-progress >/dev/null
 ( cd "$dist" && sha256sum "openbgi_${version}.squashfs" > "openbgi_${version}.squashfs.sha256" )
-( cd "$dist" && sha256sum ./*.squashfs "$rt/openbgi.aarch64" "$rt/openbgi.txt" > SHA256SUMS )
+tar -czf "$dist/openbgi_${version}_runtimes.tar.gz" -C "$dist/runtimes" "openbgi_${version}"
+( cd "$dist" && sha256sum ./*.squashfs ./*_runtimes.tar.gz "$rt/openbgi.aarch64" "$rt/openbgi.txt" > SHA256SUMS )
 
 echo "== done"
 ls -l "$dist"
