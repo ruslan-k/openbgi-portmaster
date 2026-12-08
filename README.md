@@ -120,12 +120,13 @@ small — set these in `game.env` for the games that need it:
 | `BGI_FONT_GOTHIC` / `BGI_FONT_MINCHO` | font files to use instead of the built-in ones |
 | `BGI_FULLSCREEN` / `BGI_FS_SMOOTH` | fill the panel, keep the aspect ratio |
 | `BGI_FONT_BMP_MAX` | cap in engine pixels for text drawn into an offscreen bitmap (the dialogue history); `0` = off |
-| `BGI_FONT_SCALE` | percent on top of the logical scale, for fine tuning without touching the other knobs |
-| `BGI_TEXT_TRACKING` | pixels added between glyphs; negative tightens |
-| `BGI_KEYS_ALWAYS` | `1` keeps the game's keys alive while a text field has focus |
+| `BGI_FONT_SCALE` | percent applied to every requested size (50–300), a second knob beside `BGI_FONT_LOGICAL` |
+| `BGI_TEXT_TRACKING` | extra advance per glyph, 0–8 px, to open letters that look glued |
+| `BGI_KEYS_ALWAYS` | `1` keeps key input alive while the window is unfocused (automated tests) |
 | `BGI_CLICK_VK` / `BGI_RCLICK_VK` | virtual key codes the port maps to a left / right click |
 | `BGI_WHEEL_UP_VK` / `BGI_WHEEL_DOWN_VK` | the same for the wheel |
-| `BGI_SIZE_INDEX` / `BGI_MAX_W` / `BGI_MAX_H` | pick the window size instead of trusting the one the game asks for |
+| `BGI_SIZE_INDEX` | pin the picture size to an entry of the mode table (0–7) |
+| `BGI_MAX_W` / `BGI_MAX_H` | clamp the picture to a panel smaller than the size the game asks for |
 
 A line stays inside its box in the tested configuration: when the last line would fall outside the text
 area the engine scrolls the text layer the way the original does.
