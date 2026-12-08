@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.12
+
+- `OS_CursorSetPos` translates client coordinates to root ones in windowed mode,
+  matching the client-relative coordinates `OS_CursorGetPos` returns.  Fullscreen
+  was already correct and is unchanged.
+
 ## 1.1.11
 
 - a click always asks the server for the pointer instead of taking the 50 ms

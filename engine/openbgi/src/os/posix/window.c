@@ -988,6 +988,16 @@ void OS_CursorSetPos(int x, int y)
 		x = X11_ToWinX(x) + cx;
 		y = X11_ToWinY(y) + cy;
 	}
+	else if(gX11Win)
+	{ // the caller works in client coordinates; the warp wants root ones
+		Window child;
+		int wx = 0, wy = 0;
+		if(XTranslateCoordinates(gX11Dpy, gX11Win, gX11Root, x, y, &wx, &wy, &child))
+		{
+			x = wx;
+			y = wy;
+		}
+	}
 	XWarpPointer(gX11Dpy, None, gX11Root, 0, 0, 0, 0, x, y);
 	XFlush(gX11Dpy);
 	X11_NotePointer(x, y);
