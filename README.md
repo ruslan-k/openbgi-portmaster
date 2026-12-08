@@ -119,11 +119,26 @@ small — set these in `game.env` for the games that need it:
 | `BGI_AA_LEVEL` | glyph supersampling: `-1` 1×, `0` 2×, `1` 4×, `2` 8× |
 | `BGI_FONT_GOTHIC` / `BGI_FONT_MINCHO` | font files to use instead of the built-in ones |
 | `BGI_FULLSCREEN` / `BGI_FS_SMOOTH` | fill the panel, keep the aspect ratio |
+| `BGI_FONT_BMP_MAX` | cap in engine pixels for text drawn into an offscreen bitmap (the dialogue history); `0` = off |
+| `BGI_FONT_SCALE` | percent on top of the logical scale, for fine tuning without touching the other knobs |
+| `BGI_TEXT_TRACKING` | pixels added between glyphs; negative tightens |
+| `BGI_KEYS_ALWAYS` | `1` keeps the game's keys alive while a text field has focus |
+| `BGI_CLICK_VK` / `BGI_RCLICK_VK` | virtual key codes the port maps to a left / right click |
+| `BGI_WHEEL_UP_VK` / `BGI_WHEEL_DOWN_VK` | the same for the wheel |
+| `BGI_SIZE_INDEX` / `BGI_MAX_W` / `BGI_MAX_H` | pick the window size instead of trusting the one the game asks for |
 
 A line stays inside its box in the tested configuration: when the last line would fall outside the text
 area the engine scrolls the text layer the way the original does.
 
 Unset variables mean upstream behaviour, which is what a game was written for.
+
+The boot path itself is configurable too: `BGI_GAMES` points at the folder holding
+the game archives, `BGI_LANG` picks the message language and `BGI_ENGINE` forces an
+engine profile instead of letting the boot program choose one.
+
+Trace and debug helpers (`BGI_TRACE*`, `BGI_*_DEBUG`, `BGI_OPSTAT`, `BGI_LOAD_TRACE`)
+exist for development; a game does not need them.
+
 
 ## Saves and settings
 
