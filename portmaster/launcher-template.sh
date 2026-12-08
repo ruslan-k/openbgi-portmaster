@@ -31,9 +31,14 @@ mkdir -p "$CONFDIR"
 cd "$GAMEDIR" || exit 1
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
 
+# per-game tuning first: it decides which runtime to use
+[ -f "$GAMEDIR/game.env" ] && . "$GAMEDIR/game.env"
+
 # the runtime lives under PortMaster/runtimes/ as PortMaster expects; images
-# from earlier releases sit in libs/ and are mounted instead
-runtime="${OPENBGI_RUNTIME:-openbgi_1.0.3}"
+# from earlier releases sit in libs/ and are mounted instead.  With no
+# OPENBGI_RUNTIME in go the newest installed one is picked, so a runtime update
+# does not need the launcher edited.
+runtime="${OPENBGI_RUNTIME:-openbgi_$(ls -1 "$controlfolder/runtimes" 2>/dev/null | sed -n 's/^openbgi_\([0-9.]*\)$/\1/p' | sort -V | tail -1)}"
 obgi_bin=""
 mounted=""
 if [ -f "$controlfolder/runtimes/${runtime}/openbgi.txt" ]; then
@@ -66,9 +71,6 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 
 # saves and per-game settings stay inside the port folder
 bind_directories ~/.local/share/openbgi "$CONFDIR/openbgi"
-
-# optional per-game tuning (small-screen text, scaling, engine profile)
-[ -f "$GAMEDIR/game.env" ] && . "$GAMEDIR/game.env"
 
 # the mapping may be a plain .gptk or split by the analog-sticks setting
 gptk="./$PORTNAME.gptk"

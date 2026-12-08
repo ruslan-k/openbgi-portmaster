@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.13
+
+- the launcher template and the example launcher read `game.env` before they choose
+  the runtime: a per-game `OPENBGI_RUNTIME` used to be ignored because the variable
+  was read first and the file sourced later.
+- with no runtime named, the launcher picks the newest `openbgi_*` installed under
+  `PortMaster/runtimes`, so a runtime update no longer needs every launcher edited.
+
 ## 1.1.12
 
 - `OS_CursorSetPos` translates client coordinates to root ones in windowed mode,
