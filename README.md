@@ -38,6 +38,11 @@ release into `PortMaster/runtimes/`, so the launcher finds
 shape as the other runtimes and exports `OPENBGI_BINARY`, `OPENBGI_GPTK` and
 `OPENBGI_RUN`.
 
+The launcher reads the port's `game.env` first and then uses the newest
+`openbgi_*` it finds under `runtimes/`, so installing an updated runtime is
+enough — no launcher needs editing. Set `OPENBGI_RUNTIME` in `game.env` to pin a
+port to one version.
+
 **By hand.** Copy the `.squashfs` into `PortMaster/libs/`, check it with
 `sha256sum -c openbgi_<version>.squashfs.sha256`, and mount it where the port's
 launcher expects it:
