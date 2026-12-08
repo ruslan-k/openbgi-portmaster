@@ -860,20 +860,27 @@ void OS_CursorShow(int show)
 /* The pointer in window coordinates.  Xwayland here never delivers motion
  * events, so the event-fed cache stays at whatever it last saw; ask the server
  * instead, but not more than once per 50 ms - the game polls this every frame. */
-static void PointerWinPos(int* x, int* y)
+static int gPtrLastX, gPtrLastY;
+static struct timespec gPtrLastAt;
+
+static void PointerForget(void)
 {
-	static int lastX, lastY;
-	static struct timespec lastAt;
+	gPtrLastAt.tv_sec = 0;
+	gPtrLastAt.tv_nsec = 0;
+}
+
+static void PointerWinPos(int* x, int* y, int force)
+{
 	struct timespec now;
 	long ms;
 	if(!gX11Dpy)
 		return;
 	clock_gettime(CLOCK_MONOTONIC, &now);
-	ms = (now.tv_sec - lastAt.tv_sec) * 1000L + (now.tv_nsec - lastAt.tv_nsec) / 1000000L;
-	if(lastAt.tv_sec && ms >= 0 && ms < 50)
+	ms = (now.tv_sec - gPtrLastAt.tv_sec) * 1000L + (now.tv_nsec - gPtrLastAt.tv_nsec) / 1000000L;
+	if(!force && gPtrLastAt.tv_sec && ms >= 0 && ms < 50)
 	{
-		*x = lastX;
-		*y = lastY;
+		*x = gPtrLastX;
+		*y = gPtrLastY;
 		return;
 	}
 	{
@@ -883,18 +890,13 @@ static void PointerWinPos(int* x, int* y)
 		Window probe = gX11Win ? gX11Win : gX11Root;
 		if(XQueryPointer(gX11Dpy, probe, &root, &child, &rx, &ry, &wx, &wy, &mask))
 		{
-			*x = gX11Win ? wx : rx;
-			*y = gX11Win ? wy : ry;
-		}
-		else
-		{
-			*x = lastX;
-			*y = lastY;
+			gPtrLastX = gX11Win ? wx : rx;
+			gPtrLastY = gX11Win ? wy : ry;
 		}
 	}
-	lastX = *x;
-	lastY = *y;
-	lastAt = now;
+	*x = gPtrLastX;
+	*y = gPtrLastY;
+	gPtrLastAt = now;
 }
 
 void OS_CursorGetWinPos(int* x, int* y)
@@ -924,7 +926,7 @@ void OS_CursorGetWinPos(int* x, int* y)
 			}
 		}
 	}
-	PointerWinPos(&rx, &ry);
+	PointerWinPos(&rx, &ry, 1);   // a click wants the position now, never a cached one
 	*x = rx;
 	*y = ry;
 }
@@ -960,13 +962,11 @@ void OS_CursorGetPos(int* x, int* y)
 			}
 		}
 	}
-	PointerWinPos(&rx, &ry);
+	PointerWinPos(&rx, &ry, 0);
 	if(gFullscreen)
-	{ // mode coordinates
-		int cx, cy;
-		ClientOrigin(&cx, &cy);
-		*x = X11_FromWinX(rx - cx);
-		*y = X11_FromWinY(ry - cy);
+	{ // window coordinates are already client relative; map to mode ones
+		*x = X11_FromWinX(rx);
+		*y = X11_FromWinY(ry);
 	}
 	else
 	{
@@ -980,6 +980,7 @@ void OS_CursorSetPos(int x, int y)
 {
 	if(!gX11Dpy)
 		return;
+	PointerForget();
 	if(gFullscreen)
 	{
 		int cx, cy;

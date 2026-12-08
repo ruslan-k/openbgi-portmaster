@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.11
+
+- a click always asks the server for the pointer instead of taking the 50 ms
+  cache the hover poll lives on, so a press right after a move lands where the
+  pointer is; a warp drops the cache as well.
+- `OS_CursorGetPos` no longer subtracts the client origin from coordinates that
+  are already client relative - harmless in fullscreen, wrong for a window that
+  does not sit at (0,0).
+
 ## 1.1.10
 
 - `BGI_FONT_BOLD` keeps its old meaning: unset and `0` leave the game's choice
