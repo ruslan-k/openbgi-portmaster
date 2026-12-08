@@ -314,7 +314,9 @@ int Text_LayoutCoreH(RichState_t* rich, int32_t* outLines, const char* str, int 
 
 		// the right limit: the reserve is given up when closing punctuation follows
 		limit = area->r - (closingFollows ? 0 : hangSize) + 1;
-		if(cur[0] + advanceX > limit)
+		/* the last character may overhang: the page-continue mark sits after the
+		 * text and a wrap would push it onto a line of its own */
+		if(cur[0] + advanceX > limit && *nextPtr)
 		{
 			if(code != pendingClose)
 			{

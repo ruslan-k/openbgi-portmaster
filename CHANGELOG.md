@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.8
+
+- the last character of a laid-out string may overhang the right limit.  The
+  page-continue mark is appended right after the text; wrapping it onto a line
+  of its own added a line, pushed the block past the text area and made the
+  engine scroll, which cut the first line of the page.
+
 ## Unreleased
 
 - `BGI_LINE_PITCH` accepts 50..200 now: above 100 it opens the line spacing up,
