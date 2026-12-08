@@ -28,6 +28,7 @@
 #include "bgi/os_posix.h"
 
 #include <dirent.h>
+#include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
 
@@ -484,14 +485,23 @@ int OS_FontAddMemory(const void* data, uint32_t size)
  * of 0, when no font file can be found or FreeType cannot load it. */
 OsFont_t* OS_FontOpen(const char* face, int height, int width, int bold, int italic)
 {
-	/* BGI_FONT_BOLD: 1 forces the synthetic emboldening, 0 strips the one the
-	 * game asks for, unset leaves the game's own choice alone.  A game that
-	 * marks its dialogue bold would otherwise be emboldened on every frame. */
+	/* BGI_FONT_BOLD: 1 forces the synthetic emboldening, strip removes the one
+	 * the game asks for, anything else (unset, 0) leaves the game's own choice
+	 * alone - that is the behaviour the option had before the third value
+	 * existed.  A game that marks its dialogue bold would otherwise be
+	 * emboldened on every frame, which on a small panel smears the glyphs. */
 	static int boldMode = -2;
 	if(boldMode == -2)
 	{
 		const char* e = getenv("BGI_FONT_BOLD");
-		boldMode = (e && *e) ? ((*e == '0') ? 0 : 1) : -1;
+		boldMode = -1;
+		if(e && *e)
+		{
+			if(!strcmp(e, "1") || !strcmp(e, "yes") || !strcmp(e, "on"))
+				boldMode = 1;
+			else if(!strcmp(e, "strip") || !strcmp(e, "none") || !strcmp(e, "off"))
+				boldMode = 0;
+		}
 	}
 	if(boldMode >= 0)
 		bold = boldMode;

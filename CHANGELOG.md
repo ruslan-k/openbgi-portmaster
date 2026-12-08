@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.10
+
+- `BGI_FONT_BOLD` keeps its old meaning: unset and `0` leave the game's choice
+  alone, `1` forces the emboldening, and the new value `strip` removes it.  The
+  three-state form released in 1.1.9 changed what an existing `0` did.
+- the last-character overhang is now behind `BGI_TEXT_OVERHANG` and off by
+  default.  The wrap upstream draws is what every other title expects; the
+  overhang stays a per-game workaround for a title that appends its continue
+  mark inline.
+- the pointer position comes from one `XQueryPointer` against the game window,
+  cached for 50 ms: the two round trips per query, the root-to-window
+  translation and the extra queries from the hover poll are gone.
+
 ## 1.1.9
 
 - the runtime's own switches and test fixtures no longer carry the name of a

@@ -16,6 +16,7 @@
  * Not reproduced: drag and drop of files onto the window (XDND) - the
  * engine's drop_file event is never raised - and the IME status window.
  */
+#include <time.h>
 #include "x11_internal.h"
 
 // ---- the main window ---------------------------------------------------------------------------
@@ -856,6 +857,46 @@ void OS_CursorShow(int show)
 
 /* the pointer in window coordinates, for a synthetic button event (same
  * source as OS_CursorGetPos, without the full-screen mode mapping) */
+/* The pointer in window coordinates.  Xwayland here never delivers motion
+ * events, so the event-fed cache stays at whatever it last saw; ask the server
+ * instead, but not more than once per 50 ms - the game polls this every frame. */
+static void PointerWinPos(int* x, int* y)
+{
+	static int lastX, lastY;
+	static struct timespec lastAt;
+	struct timespec now;
+	long ms;
+	if(!gX11Dpy)
+		return;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+	ms = (now.tv_sec - lastAt.tv_sec) * 1000L + (now.tv_nsec - lastAt.tv_nsec) / 1000000L;
+	if(lastAt.tv_sec && ms >= 0 && ms < 50)
+	{
+		*x = lastX;
+		*y = lastY;
+		return;
+	}
+	{
+		Window root, child;
+		int rx, ry, wx, wy;
+		unsigned mask;
+		Window probe = gX11Win ? gX11Win : gX11Root;
+		if(XQueryPointer(gX11Dpy, probe, &root, &child, &rx, &ry, &wx, &wy, &mask))
+		{
+			*x = gX11Win ? wx : rx;
+			*y = gX11Win ? wy : ry;
+		}
+		else
+		{
+			*x = lastX;
+			*y = lastY;
+		}
+	}
+	lastX = *x;
+	lastY = *y;
+	lastAt = now;
+}
+
 void OS_CursorGetWinPos(int* x, int* y)
 {
 	int rx = 0, ry = 0;
@@ -883,26 +924,7 @@ void OS_CursorGetWinPos(int* x, int* y)
 			}
 		}
 	}
-	/* ask the server: Xwayland delivers no motion here, so a cached position
-	 * would stay at whatever the last event said and every click would land there */
-	{
-		Window root, child;
-		int wx, wy;
-		unsigned mask;
-		XQueryPointer(gX11Dpy, gX11Root, &root, &child, &rx, &ry, &wx, &wy, &mask);
-		/* the query answers in root coordinates; the rest of the engine works in
-		 * window ones */
-		if(gX11Win)
-		{
-			int tx = 0, ty = 0;
-			if(XTranslateCoordinates(gX11Dpy, gX11Root, gX11Win, rx, ry, &tx, &ty, &child))
-			{
-				rx = tx;
-				ry = ty;
-			}
-		}
-		X11_NotePointer(rx, ry);
-	}
+	PointerWinPos(&rx, &ry);
 	*x = rx;
 	*y = ry;
 }
@@ -938,26 +960,7 @@ void OS_CursorGetPos(int* x, int* y)
 			}
 		}
 	}
-	/* ask the server: Xwayland delivers no motion here, so a cached position
-	 * would stay at whatever the last event said and every click would land there */
-	{
-		Window root, child;
-		int wx, wy;
-		unsigned mask;
-		XQueryPointer(gX11Dpy, gX11Root, &root, &child, &rx, &ry, &wx, &wy, &mask);
-		/* the query answers in root coordinates; the rest of the engine works in
-		 * window ones */
-		if(gX11Win)
-		{
-			int tx = 0, ty = 0;
-			if(XTranslateCoordinates(gX11Dpy, gX11Root, gX11Win, rx, ry, &tx, &ty, &child))
-			{
-				rx = tx;
-				ry = ty;
-			}
-		}
-		X11_NotePointer(rx, ry);
-	}
+	PointerWinPos(&rx, &ry);
 	if(gFullscreen)
 	{ // mode coordinates
 		int cx, cy;

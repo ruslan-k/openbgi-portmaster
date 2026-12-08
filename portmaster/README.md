@@ -41,7 +41,8 @@ unset otherwise:
 | `BGI_FONT_LOGICAL` | percent added to the size every script asks for (e.g. `200`) |
 | `BGI_FONT_MAX_SIZE` | ceiling in engine pixels for the largest script class (speaker names) |
 | `BGI_FONT_FLOOR` | smallest size in engine pixels any text is drawn at; raises menu and caption text on a small panel |
-| `BGI_FONT_BOLD` | `1` forces synthetic bold, `0` strips the bold a game asks for, unset keeps the game's choice |
+| `BGI_FONT_BOLD` | `1` forces the synthetic bold, `strip` removes the bold the game asks for, unset or `0` keep the game's choice |
+| `BGI_TEXT_OVERHANG` | `1` lets the last character of a page overhang the right limit instead of wrapping (a workaround for a title that appends its continue mark inline); off by default |
 | `BGI_FONT_BMP_MAX` | ceiling in engine pixels for blocks of text a game lays out into its own bitmap (dialogue history, some menus and choice lists); `0` disables it; pick the largest value at which the game's own wrapped lines still fit their box — a line that overflows sideways is capped by the game, not wrapped again |
 | `BGI_LINE_PITCH` | percent of the line advance, 50–200; below 100 fits more lines per page, above 100 opens them up (costs capacity) |
 | `BGI_AA_LEVEL` | glyph supersampling: `-1` 1×, `0` 2×, `1` 4×, `2` 8× |

@@ -7,6 +7,7 @@
  *              pass (layout_internal.h)
  */
 #include "layout_internal.h"
+#include <stdlib.h>
 
 /* The layout core: one node per glyph, left to right, from the cursor
  * `cur` inside `area`, lines `adv` pixels apart.  A control byte at the
@@ -312,11 +313,21 @@ int Text_LayoutCoreH(RichState_t* rich, int32_t* outLines, const char* str, int 
 			}
 		}
 
+		static int overhang = -2;   // BGI_TEXT_OVERHANG, read once
+		if(overhang == -2)
+		{
+			const char* e = getenv("BGI_TEXT_OVERHANG");
+			overhang = (e && *e && *e != '0') ? 1 : 0;
+		}
+
 		// the right limit: the reserve is given up when closing punctuation follows
 		limit = area->r - (closingFollows ? 0 : hangSize) + 1;
-		/* the last character may overhang: the page-continue mark sits after the
-		 * text and a wrap would push it onto a line of its own */
-		if(cur[0] + advanceX > limit && *nextPtr)
+		/* BGI_TEXT_OVERHANG=1 lets the last character of a page overhang: some
+		 * titles append the continue mark right after the text, and wrapping
+		 * it onto a line of its own adds a line, which pushes the engine to
+		 * scroll and cut the first line of the page.  Off by default: the
+		 * upstream wrap is what every other title expects. */
+		if(cur[0] + advanceX > limit && (!overhang || *nextPtr))
 		{
 			if(code != pendingClose)
 			{
