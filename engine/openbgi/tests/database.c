@@ -33,7 +33,7 @@ static int Redirect(const char* rel, char* out, size_t n)
 }
 int main(void)
 {
-	char dir[] = "/tmp/subahibi-database-XXXXXX";
+	char dir[] = "/tmp/openbgi-database-XXXXXX";
 	if(!mkdtemp(dir) || chdir(dir))
 		return 1;
 	OS_Init();
@@ -64,10 +64,10 @@ int main(void)
 	ClearGlobalMem();
 	gGlobalMem[160 + 214 / 8] |= 1 << (214 % 8);
 	CHECK(GlobalDB_Save());
-	gRepairSubahibiProgress = 0;
+	gRepairProgress = 0;
 	CHECK(GlobalDB_Load() == 0);
 	CHECK((gGlobalMem[160 + 230 / 8] & (1 << (230 % 8))) == 0);
-	gRepairSubahibiProgress = 1;
+	gRepairProgress = 1;
 	CHECK(GlobalDB_Load() == 0);
 	CHECK((gGlobalMem[160 + 230 / 8] & (1 << (230 % 8))) != 0);
 	CHECK((gGlobalMem[160 + 231 / 8] & (1 << (231 % 8))) != 0);
@@ -100,7 +100,7 @@ int main(void)
 		CHECK((gGlobalMem[160 + flag / 8] & (1 << (flag % 8))) != 0);
 	CHECK((gGlobalMem[160 + 235 / 8] & (1 << (235 % 8))) == 0);
 	CHECK((gGlobalMem[160 + 247 / 8] & (1 << (247 % 8))) != 0);
-	gRepairSubahibiProgress = 0;
+	gRepairProgress = 0;
 	gPosixPathRedirect = NULL;
 	SysArea_Shutdown();
 	BGI_Free(gSysArea);

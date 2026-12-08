@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.9
+
+- the runtime's own switches and test fixtures no longer carry the name of a
+  particular title: `--repair-progress`, `--chapter-menu` and neutral function
+  and temporary-directory names.  The engine profile table keeps the product
+  id it has always matched on; that is compatibility data, not a preference.
+
 ## 1.1.8
 
 - the last character of a laid-out string may overhang the right limit.  The

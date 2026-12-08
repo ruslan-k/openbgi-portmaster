@@ -16,7 +16,7 @@ static int fails;
 
 int main(void)
 {
-	char dir[] = "/tmp/subahibi-imageload-XXXXXX", path[512];
+	char dir[] = "/tmp/openbgi-imageload-XXXXXX", path[512];
 	const uint32_t size = 16 + 11766u * 992u * 4u;
 	uint8_t* raw = calloc(1, size);
 	RawImageHeader_t* h = (RawImageHeader_t*)raw;

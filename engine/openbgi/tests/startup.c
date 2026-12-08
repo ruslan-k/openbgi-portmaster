@@ -31,7 +31,7 @@ static uint32_t Exists(Thread_t* t, const char* arc, const char* name)
 
 int main(void)
 {
-	char dir[] = "/tmp/subahibi-startup-XXXXXX";
+	char dir[] = "/tmp/openbgi-startup-XXXXXX";
 	Thread_t* t;
 	FILE* f;
 	if(!mkdtemp(dir) || chdir(dir))

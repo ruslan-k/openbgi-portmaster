@@ -126,10 +126,10 @@ void SpritePanel_FreeDesc(SpriteDesc_t* d)
 }
 
 // Restrict the presentation change to the chapter selector's own module and table.
-static int ShowSubahibiChapters(const SpriteDesc_t* d, const Thread_t* t)
+static int ShowChapterMenu(const SpriteDesc_t* d, const Thread_t* t)
 {
 	const ModuleNode_t* m;
-	if(!gSubahibiChapterMenu || gEngine->gen != GEN_1_647 ||
+	if(!gChapterMenu || gEngine->gen != GEN_1_647 ||
 		d->groupCount != 1 || d->groups[0].count != 9)
 		return 0;
 	for(m = t->modules; m; m = m->next)
@@ -206,7 +206,7 @@ int SpritePanel_CopyDesc(SpriteDesc_t** out, const SpriteDescScript_t* d, Thread
 	/* This selector's normal images are deliberately transparent. Show the
 	 * unlocked chapter images at rest so touch/remote users can find them;
 	 * retain the original enable flags, masks and decision handling. */
-	if(ShowSubahibiChapters(c, t))
+	if(ShowChapterMenu(c, t))
 	{
 		int i;
 		for(i = 0; i < c->groups[0].count; i++)

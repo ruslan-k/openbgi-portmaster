@@ -41,7 +41,7 @@ static int Flip(Thread_t* t, int level, int link)
 
 int main(void)
 {
-	char dir[] = "/tmp/subahibi-bgflip-XXXXXX";
+	char dir[] = "/tmp/openbgi-bgflip-XXXXXX";
 	Thread_t* t;
 	Bmp_t front, back, out;
 	Rect_t rect = {0, 0, 3, 3};

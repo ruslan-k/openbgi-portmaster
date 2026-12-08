@@ -150,7 +150,7 @@ int GlobalDB_Save(void)
 	return written == encSize;
 }
 
-static int SubahibiFlag(int flag)
+static int ProgressFlag(int flag)
 {
 	return (gGlobalMem[160 + flag / 8] & (1 << (flag % 8))) != 0;
 }
@@ -159,22 +159,22 @@ static int SubahibiFlag(int flag)
  * ending or later menu entry proves its prerequisite chapters were reached.
  * Restore only that access: a Kimika ending (214) must not grant 232, which
  * requires the main ending (213). Other completion/read flags stay intact. */
-static void RepairSubahibiProgress(void)
+static void RepairProgress(void)
 {
 	int last = 229, flag, repaired = 0;
-	if(!gRepairSubahibiProgress || gEngine->gen != GEN_1_647)
+	if(!gRepairProgress || gEngine->gen != GEN_1_647)
 		return;
-	if(SubahibiFlag(211))
+	if(ProgressFlag(211))
 		last = 230;
-	if(SubahibiFlag(212) || SubahibiFlag(214))
+	if(ProgressFlag(212) || ProgressFlag(214))
 		last = 231;
-	if(SubahibiFlag(213))
+	if(ProgressFlag(213))
 		last = 232;
 	for(flag = 230; flag <= 238; flag++)
-		if(flag > last && SubahibiFlag(flag))
+		if(flag > last && ProgressFlag(flag))
 			last = flag;
 	for(flag = 230; flag <= last; flag++)
-		if(!SubahibiFlag(flag))
+		if(!ProgressFlag(flag))
 		{
 			gGlobalMem[160 + flag / 8] |= 1 << (flag % 8);
 			repaired++;
@@ -224,7 +224,7 @@ uint32_t GlobalDB_Load(void)
 	}
 	BGI_Free(db);
 	if(result == 0)
-		RepairSubahibiProgress();
+		RepairProgress();
 	return result;
 }
 

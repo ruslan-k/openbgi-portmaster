@@ -44,11 +44,11 @@ int main(void)
 		b[i].hitMaskBmp = i * 3 + 1;
 	}
 	b[0].enabled = b[0].shown = 1;
-	gSubahibiChapterMenu = 0;
+	gChapterMenu = 0;
 	CHECK(SpritePanel_CopyDesc(&copy, d, t) == 0);
 	CHECK(copy->groups[0].buttons[0].bmpNormal == 0);
 	SpritePanel_FreeDesc(copy);
-	gSubahibiChapterMenu = 1;
+	gChapterMenu = 1;
 	CHECK(SpritePanel_CopyDesc(&copy, d, t) == 0);
 	CHECK(copy->groups[0].buttons[0].bmpNormal == 1);
 	CHECK(copy->groups[0].buttons[0].hitMaskBmp == 1);
@@ -62,7 +62,7 @@ int main(void)
 	CHECK(SpritePanel_CopyDesc(&copy, d, t) == 0);
 	CHECK(copy->groups[0].buttons[0].bmpNormal == 0);
 	SpritePanel_FreeDesc(copy);
-	gSubahibiChapterMenu = 0;
+	gChapterMenu = 0;
 	Thread_Delete(t);
 	OS_Shutdown();
 	printf("chaptermenu: %d failures\n", fails);

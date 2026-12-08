@@ -23,7 +23,7 @@ static int fails;
 
 int main(void)
 {
-	char dir[] = "/tmp/subahibi-seqload-XXXXXX";
+	char dir[] = "/tmp/openbgi-seqload-XXXXXX";
 	BfMovieHeader_t movie = {0};
 	Thread_t* t;
 	int32_t number, info[5];
