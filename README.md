@@ -107,7 +107,9 @@ small — set these in `game.env` for the games that need it:
 |---|---|
 | `BGI_FONT_LOGICAL` | percent added to every requested font size (e.g. `200`) |
 | `BGI_FONT_MAX_SIZE` | cap in engine pixels for the largest class (speaker names) |
-| `BGI_LINE_PITCH` | line advance in percent, 50–100; lower fits more lines |
+| `BGI_FONT_FLOOR` | smallest size in engine pixels any text is drawn at; raises menu and caption text on a small panel |
+| `BGI_FONT_BOLD` | `1` forces synthetic bold, `0` strips the bold a game asks for, unset keeps the game's choice |
+| `BGI_LINE_PITCH` | percent of the line advance, 50–200; below 100 fits more lines per page, above 100 opens them up (costs capacity) |
 | `BGI_AA_LEVEL` | glyph supersampling: `-1` 1×, `0` 2×, `1` 4×, `2` 8× |
 | `BGI_FONT_GOTHIC` / `BGI_FONT_MINCHO` | font files to use instead of the built-in ones |
 | `BGI_FULLSCREEN` / `BGI_FS_SMOOTH` | fill the panel, keep the aspect ratio |
